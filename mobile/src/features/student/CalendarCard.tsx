@@ -7,16 +7,19 @@ import { dimensions, opacity, radius, spacing } from '@/theme/tokens';
 import { StudentIcon } from './StudentIcon';
 import { localDay, monthRows, sameDay, weekFrom } from './calendarDates';
 import { studentStyles } from './StudentPage';
+import { agendaGroups, type AgendaEvent } from '@/features/management/sprintModel';
 
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
-export function CalendarCard() {
+export function CalendarCard({ events = [], participatingProjectIds = [], sourceAvailable = false }: { events?: AgendaEvent[]; participatingProjectIds?: string[]; sourceAvailable?: boolean }) {
   const { colors } = useTheme();
   const [today] = useState(() => new Date());
   const [selected, setSelected] = useState(() => localDay(today.getFullYear(), today.getMonth(), today.getDate()));
   const [expanded, setExpanded] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => localDay(today.getFullYear(), today.getMonth(), 1));
   const rows = expanded ? monthRows(visibleMonth.getFullYear(), visibleMonth.getMonth()) : [weekFrom(selected)];
+  const participantEvents = events.filter((event) => participatingProjectIds.includes(event.projectId));
+  const selectedGroups = agendaGroups(participantEvents.filter((event) => sameDay(new Date(event.at), selected)), participantEvents.map((event) => event.unitId));
 
   function moveMonth(direction: number) {
     const next = localDay(visibleMonth.getFullYear(), visibleMonth.getMonth() + direction, 1);
@@ -62,7 +65,7 @@ export function CalendarCard() {
           })}
         </View>)}
       </View>
-      <AppText variant="caption" tone="secondary">Sem entregas para esta data</AppText>
+      {selectedGroups.length ? selectedGroups.map((group) => <View key={group.key} style={{ gap: spacing.xxs }}><AppText variant="label">{group.projectName}</AppText>{group.events.map((event) => <AppText key={event.kind} variant="caption">{event.kind === 'delivery' ? 'Entrega' : 'Apresentação'} — {new Date(event.at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}{event.location ? ` · ${event.location}` : ''}</AppText>)}</View>) : <AppText variant="caption" tone="secondary">{sourceAvailable ? 'Sem acontecimentos dos teus projetos nesta data.' : 'Os acontecimentos dos teus projetos estarão disponíveis quando existir integração com a API.'}</AppText>}
       <View style={styles.legend} accessibilityLabel="Legenda de entregas">
         <View style={styles.legendItem}><AppText variant="caption" style={{ color: colors.warning.text }}>○</AppText><AppText variant="caption" tone="secondary">Por entregar</AppText></View>
         <View style={styles.legendItem}><AppText variant="caption" style={{ color: colors.success.text }}>✓</AppText><AppText variant="caption" tone="secondary">Concluído</AppText></View>
