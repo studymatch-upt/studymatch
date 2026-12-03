@@ -6,7 +6,7 @@ Implementação exclusivamente em `mobile/`, num worktree isolado baseado na mai
 | --- | --- | --- | --- |
 | Admin Base | [#55](https://github.com/studymatch-upt/studymatch/issues/55) → #50 | `feature/55-mobile-admin-base` | [#58](https://github.com/studymatch-upt/studymatch/pull/58) → main |
 | Course Units | [#56](https://github.com/studymatch-upt/studymatch/issues/56) → #51 | `feature/56-mobile-course-units` | [#59](https://github.com/studymatch-upt/studymatch/pull/59) → branch #55 |
-| Teacher Management | [#57](https://github.com/studymatch-upt/studymatch/issues/57) → #52 | `feature/57-mobile-teacher-management` | PR encadeado → branch #56 |
+| Teacher Management | [#57](https://github.com/studymatch-upt/studymatch/issues/57) → #52 | `feature/57-mobile-teacher-management` | [#60](https://github.com/studymatch-upt/studymatch/pull/60) → branch #56 |
 
 As três issues mobile são sub-issues formais das originais. Os PRs só referenciam o fecho das issues mobile; #50–#52 não foram marcadas como concluídas ou fechadas. As branches seguem `CONTRIBUTING.md` e os commits usam Conventional Commits.
 
@@ -47,7 +47,7 @@ Os dados demonstrativos vivem só em memória e desaparecem ao terminar a sessã
 
 ## Validação e limites
 
-TypeScript, ESLint, testes Node do Aluno/Admin e exportação local iOS/Android executados em cada conjunto. Os testes novos cobrem contratos, pesquisa, estados HTTP, formulários, pesos sem soma obrigatória, duplicados, seleção múltipla e associações por ano. Não há dependência nova de testes ou de dropdowns.
+TypeScript e ESLint passaram em cada conjunto. Passaram 20 testes na base, 25 com Cadeiras e 30 na entrega final (15 existentes do Aluno e 15 novos). A exportação local iOS/Android foi concluída nas três etapas. Os testes novos cobrem contratos, pesquisa, estados HTTP, formulários, pesos sem soma obrigatória, duplicados, seleção múltipla e associações por ano. Não há dependência nova de testes ou de dropdowns.
 
 Não existe simulador/dispositivo nativo acessível e react-native-web não está instalado. Não foram geradas screenshots reais nem feita inspeção visual no iPhone. Dark/light mode, teclado, safe areas e responsividade são preparados pelos componentes existentes; a avaliação visual de produto continua pendente. Bundles compilados não substituem essa avaliação.
 
