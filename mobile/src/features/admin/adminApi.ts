@@ -27,7 +27,7 @@ export function decodeWeights(value: unknown, maximum: number): AcademicWeights 
   const weights = record(value);
   const result: AcademicWeights = {};
   for (const [key, weight] of Object.entries(weights)) {
-    if (!competencies.some((competency) => competency.key === key) || typeof weight !== 'number' || !Number.isFinite(weight) || weight < 0 || weight > maximum) throw new Error('Pesos de competências inválidos no servidor.');
+    if (!competencies.some((competency) => competency.key === key) || typeof weight !== 'number' || !Number.isFinite(weight) || weight < 0 || weight > maximum || maximum === 1 && weight === 0) throw new Error('Pesos de competências inválidos no servidor.');
     result[key as Competency] = weight;
   }
   return result;

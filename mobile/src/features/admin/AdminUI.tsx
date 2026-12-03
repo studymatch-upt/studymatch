@@ -22,8 +22,8 @@ export function AdminPage({ title, backTo, children }: PropsWithChildren<{ title
     {backTo && <EntryHeader back backTo={backTo} label="STUDYMATCH" />}
     <View style={adminStyles.spread}><AppText variant="caption" tone="accent">STUDYMATCH / ADMIN</AppText><AppBadge label="Sessão demo" status="info" /></View>
     <AppText variant="title" accessibilityRole="header">{title}</AppText>
-    <AppText variant="caption" tone="secondary">{mode === 'demo' ? 'Dados fictícios · alterações apenas em memória. Não são enviadas ao servidor.' : 'Sessão demonstrativa sem autenticação. Os dados abaixo são lidos da API configurada.'}</AppText>
-    <AppButton title={mode === 'demo' ? 'Consultar dados da API' : 'Explorar dados demonstrativos'} size="sm" variant="outline" disabled={!__DEV__} onPress={() => setMode(mode === 'demo' ? 'api' : 'demo')} />
+    <AppText variant="caption" tone="secondary">{mode === 'demo' ? 'Dados fictícios · alterações apenas em memória. Não são enviadas ao servidor.' : 'Dados lidos do servidor. Esta sessão demonstrativa não autentica uma conta.'}</AppText>
+    <AppButton title={mode === 'demo' ? 'Consultar dados do servidor' : 'Explorar dados demonstrativos'} size="sm" variant="outline" disabled={!__DEV__} onPress={() => setMode(mode === 'demo' ? 'api' : 'demo')} />
     {children}
   </ScrollView></KeyboardAvoidingView></Screen>;
 }
@@ -37,7 +37,7 @@ export function ResourceState<T>({ resource, empty = 'Sem dados', children }: Pr
   const { reload } = useAdmin();
   if (resource.status === 'loading') return <LoadingState message="A consultar o servidor…" />;
   if (resource.status === 'error') return <AppCard style={adminStyles.stack}><AppText accessibilityLiveRegion="polite">{resource.error}</AppText><AppButton title="Tentar novamente" variant="outline" size="sm" onPress={reload} /></AppCard>;
-  if (resource.status === 'unsupported') return <EmptyState title="Aguarda integração" description="Esta operação ainda não está disponível no contrato do backend." />;
+  if (resource.status === 'unsupported') return <EmptyState title="Aguarda integração" description="Ainda não é possível consultar estes dados no servidor." />;
   return resource.items.length ? children : <EmptyState title={empty} description="Não existem resultados para esta seleção." />;
 }
 export function AdminNotice({ message, success = false }: { message?: string | null; success?: boolean }) {
