@@ -52,12 +52,17 @@ async function getJson(path: string): Promise<unknown> {
   return requestJson(path, { method: 'GET' });
 }
 
-async function requestJson(path: string, options: RequestInit): Promise<unknown> {
+export class ApiHttpError extends Error {
+  readonly status: number;
+  constructor(status: number) { super(`O servidor respondeu ${status}.`); this.status = status; }
+}
+
+export async function requestJson(path: string, options: RequestInit): Promise<unknown> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const response = await fetch(`${apiBase()}${path}`, { ...options, signal: controller.signal });
-    if (!response.ok) throw new Error(`O servidor respondeu ${response.status}.`);
+    if (!response.ok) throw new ApiHttpError(response.status);
     return await response.json();
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') throw new Error('O servidor demorou demasiado a responder.');
