@@ -23,7 +23,7 @@ export function AdminHome() {
   return <AdminPage title="Olá, Administrador">
     <View style={ui.wrap}><AdminMetric label="Alunos" value={count(students)} /><AdminMetric label="Professores" value={count(teachers)} /><AdminMetric label="Cadeiras" value={count(units)} /><AdminMetric label="Validações pendentes" value={null} /></View>
     <AppText variant="caption" tone="secondary">Validação de contas aguarda contrato do backend.</AppText>
-    <AppCard style={ui.stack}><AppText variant="heading">Organiza a estrutura académica.</AppText><AppText tone="secondary">Utilizadores e cadeiras, num só espaço.</AppText><AppButton title="Adicionar professor" variant="secondary" onPress={() => router.push({ pathname: '/admin/users', params: { role: 'TEACHER' } })} /><AppButton title="Gerir utilizadores" onPress={() => router.push('/admin/users')} /><AppButton title="Criar cadeira" variant="secondary" onPress={() => router.push('/admin/courses')} /><AppButton title="Consultar cadeiras" variant="outline" onPress={() => router.push('/admin/courses')} /></AppCard>
+    <AppCard style={ui.stack}><AppText variant="heading">Organiza a estrutura académica.</AppText><AppText tone="secondary">Utilizadores e cadeiras, num só espaço.</AppText><AppButton title="Adicionar professor" variant="secondary" onPress={() => router.push({ pathname: '/admin/users', params: { role: 'TEACHER' } })} /><AppButton title="Gerir utilizadores" onPress={() => router.push('/admin/users')} /><AppButton title="Criar cadeira" variant="secondary" onPress={() => router.push('/admin/course/edit')} /><AppButton title="Consultar cadeiras" variant="outline" onPress={() => router.push('/admin/courses')} /></AppCard>
     {[students, teachers, units].some((resource) => resource.status === 'loading') && <LoadingState message="A atualizar indicadores…" />}
     {[students, teachers, units].some((resource) => resource.status === 'error') && <AdminNotice message="Alguns indicadores estão indisponíveis. Abre a respetiva lista para ver o erro e tentar novamente." />}
   </AdminPage>;
@@ -43,10 +43,6 @@ export function AdminUsers() {
     {role === 'TEACHER' && <AdminNotice message="A criação e edição de professores aguardam o contrato da issue #52." />}
     <ResourceState resource={resource} empty="Sem utilizadores"><AppText variant="caption" tone="secondary">{users.length} resultados</AppText>{users.length ? users.map((user) => <AppCard key={user.id} style={ui.stack}><View style={ui.row}><AdminAvatar name={user.name} /><View style={ui.flex}><AppText variant="label">{user.name}</AppText><AppText variant="caption" tone="secondary">{user.email}</AppText></View></View><AppButton title="Ver perfil" variant="secondary" size="sm" onPress={() => router.push({ pathname: '/admin/user/[id]', params: { id: user.id, role: user.role } })} /></AppCard>) : <EmptyState title="Sem resultados" description="Experimenta outro nome ou email." />}</ResourceState>
   </AdminPage>;
-}
-export function AdminCourses() {
-  const { units } = useAdmin();
-  return <AdminPage title="Cadeiras"><AdminNotice message="Gestão de cadeiras preparada na issue mobile #56, associada a #51." /><ResourceState resource={units} empty="Sem cadeiras">{units.items.map((unit) => <AppCard key={unit.id} style={ui.copy}><AppText variant="heading">{unit.name}</AppText><AppText tone="secondary">{unit.code} · {unit.curricularYear}.º ano · {unit.semester}.º semestre</AppText></AppCard>)}</ResourceState></AdminPage>;
 }
 export function AdminProfile() {
   const { session, endSession } = useAdminSession();
