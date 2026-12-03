@@ -31,6 +31,7 @@ test('decoders reject malformed IDs, wrong roles, malformed course dates and sco
   assert.throws(() => decodeUser({ id: 1, name: 'A', email: 'a@b.pt', role: 'STUDENT' }, 'TEACHER'));
   assert.throws(() => decodeCourseUnit({ id: 1, code: 'BD', name: 'Dados', curricularYear: 6, semester: 1, competencyWeights: {} }));
   assert.throws(() => decodeCourseUnit({ id: 1, code: 'BD', name: 'Dados', curricularYear: 2, semester: 1, competencyWeights: { DATABASES: 1.1 } }));
+  assert.throws(() => decodeCourseUnit({ id: 1, code: 'BD', name: 'Dados', curricularYear: 2, semester: 1, competencyWeights: { DATABASES: 0 } }));
 });
 test('HTTP errors distinguish academic deletion conflict, duplicate email, missing teacher and validation', () => {
   assert.match(adminError(new ApiHttpError(409), 'delete'), /registos académicos/);
