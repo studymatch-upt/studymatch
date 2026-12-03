@@ -3,7 +3,7 @@ import { competencies, type Competency } from '../student/questionnaire.ts';
 export type AdminRole = 'STUDENT' | 'TEACHER' | 'ADMIN';
 export type AcademicWeights = Partial<Record<Competency, number>>;
 export type AdminUser = { id: string; name: string; email: string; role: AdminRole; studentNumber?: string | null; curricularYear?: number | null };
-export type AdminCourseUnit = { id: string; code: string; name: string; curricularYear: number; semester: number; competencyWeights: AcademicWeights };
+export type AdminCourseUnit = { id: string; code: string; name: string; curricularYear: number; semester: number; competencyWeights: AcademicWeights; hasAcademicRecords?: boolean };
 // Association is deliberately separate from User/CourseUnit DTOs; neither exposes it yet.
 export type TeachingAssignment = { teacherId: string; unitId: string; academicYear: string };
 export type AdminResource<T> = { status: 'loading' | 'ready' | 'error' | 'unsupported'; items: T[]; error?: string };
@@ -25,7 +25,7 @@ export function createAdminPreview() {
     { id: 'demo-admin', name: 'Administrador de demonstração', email: 'admin@demo.studymatch.pt', role: 'ADMIN' },
   ];
   const units: AdminCourseUnit[] = [
-    { id: 'demo-bd', code: 'BD', name: 'Bases de Dados', curricularYear: 2, semester: 1, competencyWeights: { DATABASES: 0.8, PROGRAMMING: 0.4 } },
+    { id: 'demo-bd', code: 'BD', name: 'Bases de Dados', curricularYear: 2, semester: 1, competencyWeights: { DATABASES: 0.8, PROGRAMMING: 0.4 }, hasAcademicRecords: true },
     { id: 'demo-qs', code: 'QS', name: 'Qualidade de Software', curricularYear: 3, semester: 1, competencyWeights: { PROGRAMMING: 0.7, COMMUNICATION: 0.3 } },
     { id: 'demo-gp', code: 'GP', name: 'Gestão de Projetos', curricularYear: 3, semester: 2, competencyWeights: { ORGANISATION_AND_LEADERSHIP: 0.8, COMMUNICATION: 0.5 } },
   ];
