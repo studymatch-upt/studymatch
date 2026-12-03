@@ -4,6 +4,7 @@ import type { AdminUser, AdminCourseUnit, AcademicWeights } from './adminModel.t
 
 export function adminError(error: unknown, operation: 'read' | 'teacher' | 'course' | 'delete' = 'read') {
   if (error instanceof ApiHttpError) {
+    if (error.status === 409 && operation === 'read') return 'Os dados entraram em conflito. Atualiza a lista.';
     if (error.status === 409) return operation === 'delete' ? 'Não é possível eliminar esta cadeira porque existem registos académicos associados.' : operation === 'teacher' ? 'Este email já está associado a um utilizador.' : 'Já existe uma cadeira com este código.';
     if (error.status === 404) return operation === 'teacher' ? 'O professor já não existe.' : operation === 'course' || operation === 'delete' ? 'A cadeira já não existe.' : 'O recurso pedido não está disponível.';
     if (error.status === 400) return 'Os dados não são válidos. Revê os campos indicados antes de tentar novamente.';
@@ -34,7 +35,7 @@ export function decodeWeights(value: unknown, maximum: number): AcademicWeights 
 }
 export function decodeCourseUnit(value: unknown): AdminCourseUnit {
   const item = record(value);
-  if (typeof item.code !== 'string' || typeof item.name !== 'string' || !Number.isInteger(item.curricularYear) || Number(item.curricularYear) < 1 || Number(item.curricularYear) > 5 || ![1, 2].includes(Number(item.semester))) throw new Error('Dados de cadeira inválidos no servidor.');
+  if (typeof item.code !== 'string' || typeof item.name !== 'string' || !Number.isInteger(item.curricularYear) || Number(item.curricularYear) < 1 || Number(item.curricularYear) > 5 || ![1, 2].includes(item.semester as number)) throw new Error('Dados de cadeira inválidos no servidor.');
   return { id: identifier(item.id), code: item.code, name: item.name, curricularYear: Number(item.curricularYear), semester: Number(item.semester), competencyWeights: decodeWeights(item.competencyWeights, 1) };
 }
 async function list<T>(path: string, decode: (value: unknown) => T): Promise<T[]> {

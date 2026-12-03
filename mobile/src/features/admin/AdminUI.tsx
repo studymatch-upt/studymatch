@@ -18,7 +18,7 @@ import type { AdminResource } from './adminModel';
 
 export function AdminPage({ title, backTo, children }: PropsWithChildren<{ title: string; backTo?: Href }>) {
   const { mode, setMode } = useAdmin();
-  return <Screen edges={backTo ? undefined : ['top', 'left', 'right']}><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView contentContainerStyle={adminStyles.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>
+  return <Screen edges={backTo ? undefined : ['top', 'left', 'right']}><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView contentContainerStyle={adminStyles.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={Platform.OS !== 'ios'} keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
     {backTo && <EntryHeader back backTo={backTo} label="STUDYMATCH" />}
     <View style={adminStyles.spread}><AppText variant="caption" tone="accent">STUDYMATCH / ADMIN</AppText><AppBadge label="Sessão demo" status="info" /></View>
     <AppText variant="title" accessibilityRole="header">{title}</AppText>
