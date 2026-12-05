@@ -51,9 +51,9 @@ test('search is role scoped and case insensitive; demo data is explicit and not 
   assert.ok(Object.values(units[0].competencyWeights).reduce((a, b) => a + b, 0) > 1);
 });
 test('student specialty uses official known scores with deterministic and honest ties', () => {
-  assert.equal(principalSpecialty({ DATABASES: 60.5, PROGRAMMING: 59.33 }).label, 'Dados');
+  assert.equal(principalSpecialty({ DATABASES: 60.5, PROGRAMMING: 59.33 }).label, 'Arquiteto de Dados');
   assert.equal(principalSpecialty({ PROGRAMMING: 75, COMMUNICATION: 75 }).tied, true);
   assert.equal(principalSpecialty({ PROGRAMMING: 100 }, ['PROGRAMMING']), null);
   assert.equal(principalSpecialty({ DATABASES: NaN }), null);
-  assert.equal(principalSpecialty({ DATABASES: 0 }).label, 'Dados');
+  assert.equal(principalSpecialty({ DATABASES: 0 }).label, 'Arquiteto de Dados');
 });

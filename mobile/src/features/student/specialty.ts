@@ -3,9 +3,12 @@ import type { CompetencyScores } from './competencyProfile.ts';
 
 // Matches the API enum: ORGANISATION (British spelling), not ORGANIZATION.
 export const specialtyLabels: Record<Competency, string> = {
-  PROGRAMMING: 'Desenvolvimento', MATHEMATICS_AND_LOGIC: 'Análise e Algoritmos',
-  DATABASES: 'Dados', DESIGN_AND_UX: 'Design UX/UI', COMMUNICATION: 'Comunicação',
-  ORGANISATION_AND_LEADERSHIP: 'Gestão e Coordenação',
+  PROGRAMMING: 'Coder',
+  MATHEMATICS_AND_LOGIC: 'Estratega',
+  DATABASES: 'Arquiteto de Dados',
+  DESIGN_AND_UX: 'Designer',
+  COMMUNICATION: 'Comunicador',
+  ORGANISATION_AND_LEADERSHIP: 'Coordenador',
 };
 
 export function deriveSpecialty(scores?: CompetencyScores | null, unknown: readonly Competency[] = []) {
