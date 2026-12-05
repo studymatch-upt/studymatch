@@ -1,3 +1,4 @@
+import { DemoModeIndicator } from '@/components/DemoModeIndicator';
 import { deriveSpecialty, specialtyLabels } from './specialty';
 import { useState } from 'react';
 import { useCurrentTime } from '@/hooks/useCurrentTime';
@@ -28,8 +29,7 @@ export function StudentSprintPreview() {
     if (project.approvedIds.includes(studentId) || state.requests.some((request) => request.projectId === projectId && request.studentId === studentId)) throw new Error('Já existe um pedido ou inscrição para este aluno demonstrativo.');
     return { ...state, requests: [...state.requests, { id: `preview-${projectId}-${studentId}`, projectId, studentId, studentName: student?.name ?? 'Aluno de demonstração', requestedAt: new Date().toISOString(), status: 'pending' }] };
   })); }
-  return <StudentPage title="Inscrições · demonstração" detail>
-    <Feedback message="Preview de desenvolvimento com uma identidade fictícia separada da tua conta. Não altera os dados do aluno autenticado ou dos alunos de teste. Os exemplos são partilhados com o espaço demonstrativo do Professor apenas em memória." />
+  return <StudentPage title="Inscrições de exemplo" detail headerAccessory={<DemoModeIndicator />}>
     {!__DEV__ ? <EmptyState title="Preview indisponível" description="Este percurso só está disponível em desenvolvimento." /> : <>
       <AppSelect label="Aluno do exemplo" value={studentId} onChange={setStudentId} options={[{ value: 'student-12', label: 'Tiago Ramos · pedir participação' }, { value: 'student-1', label: 'Ana Silva · inscrição aprovada' }]} />
       <Feedback message={error} />

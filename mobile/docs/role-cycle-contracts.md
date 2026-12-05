@@ -4,7 +4,7 @@
 
 Issues #61 (especialidades) e #62 (ciclo), PRs encadeados sobre Admin #60. O checkout original continua intacto, com trabalho local anterior. O Professor foi recuperado seletivamente desse trabalho: **não foi copiado o algoritmo antigo de formação**, o armazenamento AsyncStorage antigo ou a gestão Admin duplicada. Só mobile foi alterado. Sem merge.
 
-Perfil/Competências do Aluno usam o mesmo seletor do radar e a função pura `deriveSpecialty`. Carla: 60,5 Dados / 59,33 Programação → Dados e Desenvolvimento. Diogo: Design 100 / Programação e Comunicação 75 → Design UX/UI e Desenvolvimento com empate explicado. Uma única competência mostra só a principal; nenhuma mostra o estado neutro. Enum real: ORGANISATION_AND_LEADERSHIP. Não há persistência ou segundo cálculo de pontuações. Admin reutiliza a mesma derivação.
+Perfil/Competências do Aluno usam o mesmo seletor do radar e a função pura `deriveSpecialty`. Carla: 60,5 Dados / 59,33 Programação → Arquiteto de Dados e Coder. Diogo: Design 100 / Programação e Comunicação 75 → Designer e Coder com empate explicado. Uma única competência mostra só a principal; nenhuma mostra o estado neutro. Enum real: ORGANISATION_AND_LEADERSHIP. Não há persistência ou segundo cálculo de pontuações. Admin reutiliza a mesma derivação.
 
 O catálogo, professores e associações demonstrativas ficam no AdminProvider da aplicação, não no ecrã Admin. O Professor projeta os mesmos IDs/nome/email/cadeiras desse estado, incluindo alterações preparadas no Admin. A entrada permite escolher o professor de demonstração. Os projetos/pedidos têm uma única fonte (TeacherPreviewProvider), partilhada com o percurso demonstrativo do Aluno. Projetos ficam ligados ao teacherId e só aparecem nas cadeiras atribuídas a esse professor.
 
@@ -41,9 +41,9 @@ As inscrições académicas de `/enrollments` não são inscrições em projetos
 No checkout `C:\studymatch\mobile\.expo\admin-sprint3\mobile`, executar `npx expo start --dev-client --offline --port 8084` (servidor iniciado durante esta tarefa). Não há dependências novas ou mudanças EAS.
 
 1. Admin → dados demonstrativos → criar/editar professor e escolher cadeiras por ano → terminar sessão. A entrada Professor permite selecionar esse mesmo professor. O formulário de projeto usa apenas as suas cadeiras de demonstração.
-2. Professor inicial → projeto Biblioteca → encerrar inscrições com oito aprovados → consultar proposta escrita → publicar com confirmação → concluir → avaliar em grupo/individual. Não existe matching no frontend.
+2. Professor inicial → projeto Biblioteca → aceitar Leonor (opcional) e rejeitar Miguel e Rita → encerrar inscrições → consultar proposta escrita → publicar com confirmação → concluir → avaliar em grupo/individual. Não existe matching no frontend.
 3. Aluno local → Projetos → Ciclo partilhado → Ana Silva mostra inscrição aprovada e só vê o grupo depois da publicação; Tiago permite pedir participação. As identidades são explicitamente de exemplo, separadas da conta real.
-4. A proposta escrita só corresponde aos oito aprovados iniciais, quatro por grupo. Se o elenco mudar por novas aprovações, a interface recusa publicar essa proposta e pede suporte backend. Para avaliar o percurso de proposta fixa, repor o cenário no Perfil Professor. Não gera uma nova distribuição para outros elencos.
+4. Existem duas propostas escritas para Biblioteca: oito aprovados iniciais (4 + 4) ou os mesmos oito com a Leonor (5 + 4). Para outros elencos a interface indica que a simulação depende do servidor. O Perfil Professor permite repor o cenário.
 5. Agenda do Professor e calendário do Aluno leem os mesmos projetos. O Aluno só recebe eventos dos projetos aprovados nesse preview. Projetos e datas iguais são agrupados sem perder as horas.
 6. Entrada → Projetos existentes/servidor consulta professores e projetos reais do modelo anterior com IDs devolvidos pela API. Não usa IDs de exemplo nem pressupõe elegibilidade/publicação/datas.
 

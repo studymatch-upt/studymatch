@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { Tabs, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBadge } from '@/components/AppBadge';
+import { DemoModeIndicator } from '@/components/DemoModeIndicator';
 import { AppCard } from '@/components/AppCard';
 import { AppInput } from '@/components/AppInput';
 import { AppText } from '@/components/AppText';
@@ -21,7 +22,7 @@ export function ManagementPage({ title, subtitle, backTo, children }: PropsWithC
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={ui.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
         {backTo && <EntryHeader back backTo={backTo} label="STUDYMATCH" />}
-        <View style={ui.spread}><AppText variant="caption" tone="accent">STUDYMATCH / {session ? userRoleLabels[session.role].toUpperCase() : ''}</AppText><AppBadge label="Demo local" status="info" /></View>
+        <View style={ui.spread}><AppText variant="caption" tone="accent">STUDYMATCH / {session ? userRoleLabels[session.role].toUpperCase() : ''}</AppText><DemoModeIndicator /></View>
         <View style={ui.stackSmall}><AppText variant="title" accessibilityRole="header">{title}</AppText>{subtitle && <AppText tone="secondary">{subtitle}</AppText>}</View>
         {storageError && <Feedback message={storageError} />}
         {ready ? children : <LoadingState message="A carregar o espaço de demonstração…" />}
@@ -66,11 +67,12 @@ export function Feedback({ message, success = false }: { message: string | null;
 
 export function useFeedback() {
   const [error, setError] = useState<string | null>(null);
+  function clearError() { setError(null); }
   function run(action: () => void) {
     try { action(); setError(null); return true; }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível concluir a ação.'); return false; }
   }
-  return { error, run };
+  return { error, run, clearError };
 }
 
 export function WeightEditor({ value, onChange }: { value: Weights; onChange?: (weights: Weights) => void }) {

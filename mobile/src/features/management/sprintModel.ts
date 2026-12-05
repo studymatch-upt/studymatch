@@ -16,16 +16,24 @@ export type AgendaEvent = { projectId: string; projectName: string; unitId: stri
 export const projectStageLabels: Record<ProjectStage, string> = { draft: 'Rascunho', active: 'Projeto ativo', review: 'Grupos em revisão', published: 'Grupos publicados', completed: 'Concluído' };
 export const registrationLabels: Record<RegistrationStage, string> = { unpublished: 'Por abrir', open: 'Inscrições abertas', closed: 'Inscrições encerradas' };
 
-export function validateSprintProject(project: SprintProject, unitIds: string[], now = Date.now()) {
+export function validateProjectDetails(project: SprintProject, unitIds: string[]) {
   if (!project.name.trim() || project.name.trim().length > 120 || !project.description.trim()) throw new Error('Preenche o nome (até 120 caracteres) e a descrição.');
   if (!unitIds.includes(project.unitId)) throw new Error('Escolhe uma cadeira associada ao professor.');
+}
+
+export function validateProjectSchedule(project: SprintProject, now = Date.now()) {
   if (!Number.isInteger(project.capacity) || project.capacity < 2 || project.capacity > 1000) throw new Error('O máximo de participantes deve ser um inteiro entre 2 e 1000.');
   if (!Number.isInteger(project.groupSize) || project.groupSize < 2 || project.groupSize > project.capacity || project.groupSize > 50) throw new Error('O máximo por grupo deve ser entre 2 e 50 e não exceder a capacidade.');
   const [registration, delivery, presentation] = [project.registrationDeadline, project.deliveryAt, project.presentationAt].map((at) => Date.parse(at));
   if (![registration, delivery, presentation].every(Number.isFinite)) throw new Error('Escolhe a data e hora de inscrição, entrega e apresentação.');
   if (registration <= now) throw new Error('A data-limite de inscrição deve ser futura.');
   if (registration >= delivery || registration >= presentation) throw new Error('As inscrições devem terminar antes da entrega e da apresentação.');
-  if (presentation < delivery) throw new Error('A apresentação não pode ocorrer antes da entrega.');
+  if (presentation <= delivery) throw new Error('A apresentação deve ser depois da entrega.');
+}
+
+export function validateSprintProject(project: SprintProject, unitIds: string[], now = Date.now()) {
+  validateProjectDetails(project, unitIds);
+  validateProjectSchedule(project, now);
   validateWeights(project.weights);
 }
 
@@ -51,6 +59,29 @@ export function validateEvaluation(project: SprintProject, grades: Record<string
   if (!members.length || Object.keys(grades).length !== members.length || members.some((id) => typeof grades[id] !== 'number' || !Number.isFinite(grades[id]) || grades[id] < 0 || grades[id] > 20)) throw new Error('Preenche uma nota entre 0 e 20 para todos os membros.');
 }
 
+export function evaluationDraft(project: SprintProject, mode: ProjectEvaluation['mode']): Record<string, string> {
+  const evaluation = project.evaluation;
+  if (!evaluation || evaluation.mode !== mode) return {};
+  if (mode === 'individual') return Object.fromEntries(
+    Object.entries(evaluation.grades).map(([id, grade]) => [id, String(grade)]),
+  );
+  return Object.fromEntries(project.proposal.map((group, index) => {
+    const grade = evaluation.grades[group[0]];
+    const shared = Number.isFinite(grade) && group.every((id) => evaluation.grades[id] === grade);
+    return [String(index), shared ? String(grade) : ''];
+  }));
+}
+
+export function gradesFromDraft(project: SprintProject, mode: ProjectEvaluation['mode'], values: Record<string, string>) {
+  const grades = Object.fromEntries(project.proposal.flatMap((group, index) => group.map((id) => {
+    const input = values[mode === 'group' ? String(index) : id]?.trim() ?? '';
+    const grade = /^\d{1,2}([.,]\d{1,2})?$/.test(input) ? Number(input.replace(',', '.')) : NaN;
+    return [id, grade];
+  })));
+  validateEvaluation(project, grades);
+  return grades;
+}
+
 export function agendaGroups(events: AgendaEvent[], allowedUnitIds: string[]) {
   const groups = new Map<string, { key: string; date: string; projectId: string; projectName: string; unitId: string; events: AgendaEvent[] }>();
   for (const event of events) {
@@ -61,7 +92,11 @@ export function agendaGroups(events: AgendaEvent[], allowedUnitIds: string[]) {
     const group = groups.get(key) ?? { key, date, projectId: event.projectId, projectName: event.projectName, unitId: event.unitId, events: [] };
     group.events.push(event); groups.set(key, group);
   }
-  return [...groups.values()].sort((a, b) => a.date.localeCompare(b.date) || a.projectName.localeCompare(b.projectName)).map((group) => ({ ...group, events: group.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)) }));
+  return [...groups.values()].map((group) => ({
+    ...group,
+    events: group.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
+  })).sort((a, b) => Date.parse(a.events[0].at) - Date.parse(b.events[0].at)
+    || a.projectName.localeCompare(b.projectName));
 }
 
 export function projectEvents(projects: SprintProject[]): AgendaEvent[] {
@@ -73,10 +108,23 @@ export function projectEvents(projects: SprintProject[]): AgendaEvent[] {
 
 export function createSprintPreview() {
   const date = (days: number, hour: number) => { const at = new Date(); at.setDate(at.getDate() + days); at.setHours(hour, 0, 0, 0); return at.toISOString(); };
-  const project: SprintProject = { teacherId: 'demo-teacher', id: 'sprint-demo', name: 'Sistema de Gestão de Biblioteca', description: 'Conceber uma biblioteca digital com pesquisa, empréstimos e uma experiência acessível.', unitId: 'demo-bd', capacity: 24, groupSize: 4, registrationDeadline: date(6, 18), deliveryAt: date(10, 14), presentationAt: date(10, 16), location: 'Sala B.12 · exemplo', weights: makeWeights([30, 0, 50, 0, 20, 0]), stage: 'active', registration: 'open', approvedIds: Array.from({ length: 8 }, (_, index) => `student-${index + 1}`), proposal: [] };
+  const project: SprintProject = { teacherId: 'demo-teacher', id: 'sprint-demo', name: 'Sistema de Gestão de Biblioteca', description: 'Conceber uma biblioteca digital com pesquisa, empréstimos e uma experiência acessível.', unitId: 'demo-bd', capacity: 24, groupSize: 5, registrationDeadline: date(6, 18), deliveryAt: date(10, 14), presentationAt: date(10, 16), location: 'Sala B.12 · exemplo', weights: makeWeights([30, 0, 50, 0, 20, 0]), stage: 'active', registration: 'open', approvedIds: Array.from({ length: 8 }, (_, index) => `student-${index + 1}`), proposal: [] };
   const requests: JoinRequest[] = [9, 10, 11].map((index) => ({ id: `request-${index}`, studentId: `student-${index}`, studentName: ['Leonor Santos', 'Miguel Alves', 'Rita Gomes'][index - 9], projectId: project.id, requestedAt: date(-1, 10), status: 'pending' }));
   return { projects: [project], requests };
 }
 
-// Authored fixture, not a matching function. Deliberately unavailable for other configurations.
+// Fixed proposals for the sample roster before and after Leonor joins.
 export const demoProposal = [['student-1', 'student-3', 'student-5', 'student-7'], ['student-2', 'student-4', 'student-6', 'student-8']];
+
+const demoProposalWithLeonor = [
+  ['student-1', 'student-3', 'student-5', 'student-7', 'student-9'],
+  ['student-2', 'student-4', 'student-6', 'student-8'],
+];
+
+export function previewProposal(project: SprintProject) {
+  if (project.id !== 'sprint-demo') return null;
+  return [demoProposal, demoProposalWithLeonor].find((proposal) => (
+    proposal.flat().length === project.approvedIds.length
+    && proposal.every((group) => group.length <= project.groupSize && group.every((id) => project.approvedIds.includes(id)))
+  )) ?? null;
+}

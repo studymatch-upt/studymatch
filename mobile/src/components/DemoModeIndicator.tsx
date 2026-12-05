@@ -7,7 +7,7 @@ export function DemoModeIndicator({ serverData = false, onSwitch }: {
 }) {
   const [label, message] = serverData
     ? ['Consulta ao servidor', 'Os dados são consultados no servidor. A conta desta sessão é demonstrativa.']
-    : ['Modo demonstração', 'Os dados são fictícios. As alterações ficam nesta sessão e a demonstração funciona separadamente da integração com o servidor.'];
+    : ['Modo demonstração', 'Os dados são fictícios. As alterações ficam em memória, sem gravação no servidor. A integração real é independente desta demonstração.'];
   return (
     <Pressable
       accessibilityRole="button"
