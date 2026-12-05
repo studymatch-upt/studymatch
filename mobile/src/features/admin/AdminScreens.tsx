@@ -14,7 +14,7 @@ import { adminError, readStudentSpecialty } from './adminApi';
 import { principalSpecialty, roleLabels, searchUsers, type AdminRole, type AdminResource, type AdminUser } from './adminModel';
 import { useAdmin } from './AdminProvider';
 import { useAdminSession } from './AdminSession';
-import { AdminAvatar, AdminMetric, AdminNotice, AdminPage, adminStyles as ui, ResourceState } from './AdminUI';
+import { AdminAvatar, AdminListRow, AdminMetric, AdminNotice, AdminPage, adminStyles as ui, ResourceState } from './AdminUI';
 import { TeacherList } from './TeacherScreens';
 
 export function AdminHome() {
@@ -22,9 +22,16 @@ export function AdminHome() {
   const router = useRouter();
   const count = (resource: AdminResource<unknown>) => resource.status === 'ready' ? resource.items.length : null;
   return <AdminPage title="Olá, Administrador">
-    <View style={ui.wrap}><AdminMetric label="Alunos" value={count(students)} /><AdminMetric label="Professores" value={count(teachers)} /><AdminMetric label="Cadeiras" value={count(units)} /><AdminMetric label="Validações pendentes" value={null} /></View>
-    <AppText variant="caption" tone="secondary">Validação de contas ainda não disponível.</AppText>
-    <AppCard style={ui.stack}><AppText variant="heading">Organiza a estrutura académica.</AppText><AppText tone="secondary">Utilizadores e cadeiras, num só espaço.</AppText><AppButton title="Adicionar professor" variant="secondary" onPress={() => router.push('/admin/teacher/edit')} /><AppButton title="Gerir utilizadores" onPress={() => router.push('/admin/users')} /><AppButton title="Criar cadeira" variant="secondary" onPress={() => router.push('/admin/course/edit')} /><AppButton title="Consultar cadeiras" variant="outline" onPress={() => router.push('/admin/courses')} /></AppCard>
+    <View style={ui.wrap}>
+      <AdminMetric label="Alunos" value={count(students)} />
+      <AdminMetric label="Professores" value={count(teachers)} />
+      <AdminMetric label="Cadeiras" value={count(units)} />
+    </View>
+    <AppCard style={ui.stack}>
+      <AppText variant="heading">Ações rápidas</AppText>
+      <AppButton title="Adicionar professor" variant="secondary" onPress={() => router.push('/admin/teacher/edit')} />
+      <AppButton title="Criar cadeira" variant="secondary" onPress={() => router.push('/admin/course/edit')} />
+    </AppCard>
     {[students, teachers, units].some((resource) => resource.status === 'loading') && <LoadingState message="A atualizar indicadores…" />}
     {[students, teachers, units].some((resource) => resource.status === 'error') && <AdminNotice message="Alguns indicadores estão indisponíveis. Abre a respetiva lista para ver o erro e tentar novamente." />}
   </AdminPage>;
@@ -41,7 +48,14 @@ export function AdminUsers() {
   return <AdminPage title="Utilizadores">
     <AppSelect label="Perfil" value={role} options={Object.entries(roleLabels).map(([value, label]) => ({ value, label }))} onChange={(value) => { router.setParams({ role: undefined }); setChosenRole(value as AdminRole); setQuery(''); }} />
     <AppInput label="Pesquisar por nome ou email" value={query} onChangeText={setQuery} autoCorrect={false} />
-    {role === 'TEACHER' ? <TeacherList query={query} /> : <ResourceState resource={resource} empty="Sem utilizadores"><AppText variant="caption" tone="secondary">{users.length} resultados</AppText>{users.length ? users.map((user) => <AppCard key={user.id} style={ui.stack}><View style={ui.row}><AdminAvatar name={user.name} /><View style={ui.flex}><AppText variant="label">{user.name}</AppText><AppText variant="caption" tone="secondary">{user.email}</AppText></View></View><AppButton title="Ver perfil" variant="secondary" size="sm" onPress={() => router.push({ pathname: '/admin/user/[id]', params: { id: user.id, role: user.role } })} /></AppCard>) : <EmptyState title="Sem resultados" description="Experimenta outro nome ou email." />}</ResourceState>}
+    {role === 'TEACHER' ? <TeacherList query={query} /> : (
+      <ResourceState resource={resource} empty="Sem utilizadores">
+        {users.length ? users.map((user) => (
+          <AdminListRow key={user.id} name={user.name} subtitle={user.email}
+            onPress={() => router.push({ pathname: '/admin/user/[id]', params: { id: user.id, role: user.role } })} />
+        )) : <EmptyState title="Sem resultados" description="Experimenta outro nome ou email." />}
+      </ResourceState>
+    )}
   </AdminPage>;
 }
 export function AdminProfile() {

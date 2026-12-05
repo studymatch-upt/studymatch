@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { adminError } from './adminApi';
 import { searchUsers, type AdminUser } from './adminModel';
 import { useAdmin } from './AdminProvider';
-import { AdminAvatar, AdminNotice, AdminPage, adminStyles as ui, ResourceState } from './AdminUI';
+import { AdminAvatar, AdminListRow, AdminNotice, AdminPage, adminStyles as ui, ResourceState } from './AdminUI';
 import { addSelectedUnit, assignmentDraft, buildAssignments, removeSelectedUnit, teacherFields, teacherUnitCount, type AssignmentDraft } from './teacherModel';
 
 export function TeacherList({ query }: { query: string }) {
@@ -19,7 +19,14 @@ export function TeacherList({ query }: { query: string }) {
   const [unitId, setUnitId] = useState('all');
   const users = searchUsers(teachers.items, 'TEACHER', query).filter((teacher) => mode !== 'demo' || unitId === 'all' || preview.assignments.some((assignment) => assignment.teacherId === teacher.id && assignment.unitId === unitId));
   return <><AppButton title="Adicionar professor" onPress={() => router.push('/admin/teacher/edit')} /><AppSelect label="Filtrar por cadeira lecionada" value={mode === 'demo' ? unitId : 'all'} onChange={setUnitId} disabled={mode !== 'demo'} options={[{ value: 'all', label: mode === 'demo' ? 'Todas as cadeiras' : 'Associações ainda indisponíveis' }, ...units.items.map((unit) => ({ value: unit.id, label: unit.name }))]} />
-    <ResourceState resource={teachers} empty="Sem professores"><AppText variant="caption" tone="secondary">{users.length} resultados</AppText>{users.length ? users.map((teacher) => <AppCard key={teacher.id} style={ui.stack}><View style={ui.row}><AdminAvatar name={teacher.name} /><View style={ui.flex}><AppText variant="heading">{teacher.name}</AppText><AppText variant="caption" tone="secondary">{teacher.email}</AppText></View></View><AppText variant="caption" tone="secondary">{mode === 'demo' ? `Cadeiras que leciona — ${teacherUnitCount(preview.assignments, teacher.id)} · demonstração` : 'Número de cadeiras associadas indisponível.'}</AppText><AppText variant="caption" tone="secondary">Estado da conta: não disponibilizado.</AppText><AppButton title="Ver professor" size="sm" variant="secondary" onPress={() => router.push({ pathname: '/admin/teacher/[id]', params: { id: teacher.id } })} /></AppCard>) : <EmptyState title="Sem resultados" description="Experimenta outro nome, email ou cadeira." />}</ResourceState>
+    <ResourceState resource={teachers} empty="Sem professores">
+      {users.length ? users.map((teacher) => (
+        <AdminListRow key={teacher.id} name={teacher.name} subtitle={teacher.email}
+          onPress={() => router.push({ pathname: '/admin/teacher/[id]', params: { id: teacher.id } })}>
+          {mode === 'demo' && <AppText variant="caption" tone="secondary">Cadeiras associadas · {teacherUnitCount(preview.assignments, teacher.id)}</AppText>}
+        </AdminListRow>
+      )) : <EmptyState title="Sem resultados" description="Experimenta outro nome, email ou cadeira." />}
+    </ResourceState>
   </>;
 }
 export function AdminTeacherDetail() {
