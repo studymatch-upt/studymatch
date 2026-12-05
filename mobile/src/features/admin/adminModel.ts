@@ -14,7 +14,14 @@ export function searchUsers(users: AdminUser[], role: AdminRole, query: string) 
   const search = query.trim().toLocaleLowerCase('pt-PT');
   return users.filter((user) => user.role === role && `${user.name} ${user.email}`.toLocaleLowerCase('pt-PT').includes(search));
 }
-export function principalSpecialty(scores: AcademicWeights, unknown: Competency[] = []) { const result = deriveSpecialty(scores, unknown); return result.primary ? { label: specialtyLabels[result.primary.key], tied: result.secondary?.score === result.primary.score } : null; }
+export function principalSpecialty(scores: AcademicWeights, unknown: Competency[] = []) {
+  const { primary, secondary, tied } = deriveSpecialty(scores, unknown);
+  return primary ? {
+    label: specialtyLabels[primary.key],
+    complementary: secondary ? specialtyLabels[secondary.key] : null,
+    tied,
+  } : null;
+}
 export function createAdminPreview() {
   const users: AdminUser[] = [
     { id: 'demo-student', name: 'Aluno de demonstração', email: 'aluno@demo.studymatch.pt', role: 'STUDENT', studentNumber: 'DEMO-01', curricularYear: 2 },

@@ -71,7 +71,7 @@ export function AdminUserDetail() {
   return <AdminPage title={user?.name ?? 'Perfil'} backTo="/admin/users">{!user ? resource.status === 'loading' ? <LoadingState /> : resource.status === 'error' ? <ResourceState resource={resource} /> : <EmptyState title="Utilizador indisponível" description="Atualiza a lista e volta a escolher um perfil." /> : <><AppCard style={ui.stack}><AdminAvatar name={user.name} /><AppText variant="heading">{user.name}</AppText><AppText selectable>{user.email}</AppText><AppText tone="secondary">{roleLabels[user.role]}</AppText>{user.studentNumber && <AppText>N.º {user.studentNumber}</AppText>}{user.curricularYear && <AppText>{user.curricularYear}.º ano</AppText>}</AppCard>{user.role === 'STUDENT' && <StudentSpecialty key={`${mode}-${user.id}`} id={user.id} demo={mode === 'demo'} />}<AdminNotice message="Alterações de perfil, desativação e eliminação de contas ainda não estão disponíveis." /></>}</AdminPage>;
 }
 function StudentSpecialty({ id, demo }: { id: string; demo: boolean }) {
-  const [result, setResult] = useState<{ label: string; tied: boolean } | null>(null);
+  const [result, setResult] = useState<ReturnType<typeof principalSpecialty>>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -82,5 +82,5 @@ function StudentSpecialty({ id, demo }: { id: string; demo: boolean }) {
     return () => { active = false; };
   }, [demo, id, retry]);
   if (demo) return <AppCard><AppText tone="secondary">Este aluno demonstrativo não tem pontuações oficiais. Especialidade ainda não identificada.</AppText></AppCard>;
-  return <AppCard style={ui.stack}><AppText variant="label">Especialidade principal</AppText>{status === 'loading' ? <LoadingState /> : status === 'error' ? <><AdminNotice message={error} /><AppButton title="Tentar novamente" variant="outline" size="sm" onPress={() => { setStatus('loading'); setRetry(retry + 1); }} /></> : <><AppText tone="accent">{result?.label ?? 'Ainda sem pontuações suficientes'}</AppText>{result?.tied && <AppText variant="caption" tone="secondary">Pontuações empatadas; a ordem das seis competências desempata a apresentação, sem indicar superioridade.</AppText>}</>}</AppCard>;
+  return <AppCard style={ui.stack}><AppText variant="label">Especialidade principal</AppText>{status === 'loading' ? <LoadingState /> : status === 'error' ? <><AdminNotice message={error} /><AppButton title="Tentar novamente" variant="outline" size="sm" onPress={() => { setStatus('loading'); setRetry(retry + 1); }} /></> : <><AppText tone="accent">{result?.label ?? 'Ainda sem pontuações suficientes'}</AppText>{result?.complementary && <AppText variant="caption" tone="secondary">Complementar · {result.complementary}</AppText>}{result?.tied && <AppText variant="caption" tone="secondary">Pontuações empatadas; a ordem das seis competências desempata a apresentação, sem indicar superioridade.</AppText>}</>}</AppCard>;
 }
