@@ -1,4 +1,4 @@
-import { useState, type PropsWithChildren } from 'react';
+import { useState, type ComponentRef, type PropsWithChildren, type Ref } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Tabs, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,11 +16,11 @@ import { fontSize, fontWeight, radius, spacing } from '@/theme/tokens';
 import { useManagement } from './ManagementProvider';
 import { userRoleLabels, type Weights } from './model';
 
-export function ManagementPage({ title, subtitle, backTo, children }: PropsWithChildren<{ title: string; subtitle?: string; backTo?: Href }>) {
+export function ManagementPage({ title, subtitle, backTo, scrollRef, children }: PropsWithChildren<{ title: string; subtitle?: string; backTo?: Href; scrollRef?: Ref<ComponentRef<typeof ScrollView>> }>) {
   const { session, ready, storageError } = useManagement();
   return <Screen edges={backTo ? undefined : ['top', 'left', 'right']}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={ui.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={ui.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
         {backTo && <EntryHeader back backTo={backTo} label="STUDYMATCH" />}
         <View style={ui.spread}><AppText variant="caption" tone="accent">STUDYMATCH / {session ? userRoleLabels[session.role].toUpperCase() : ''}</AppText><DemoModeIndicator /></View>
         <View style={ui.stackSmall}><AppText variant="title" accessibilityRole="header">{title}</AppText>{subtitle && <AppText tone="secondary">{subtitle}</AppText>}</View>

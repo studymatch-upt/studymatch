@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Alert, Keyboard, View, type ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppBadge } from '@/components/AppBadge';
 import { AppButton } from '@/components/AppButton';
@@ -84,11 +84,12 @@ export function CreateProject() {
   const { editId } = useLocalSearchParams<{ editId?: string }>();
   const { projects } = useTeacherProjects();
   const initial = projects.find(({ id }) => id === editId);
-  return <ManagementPage title={editId ? 'Editar projeto' : 'Novo projeto'} subtitle="Contexto, datas e competências prioritárias." backTo="/teacher/projects">{__DEV__ && (!editId || initial?.stage === 'draft') ? <ProjectForm key={editId ?? 'new'} initial={initial} /> : <EmptyState title="Edição indisponível" description="Só os rascunhos demonstrativos podem ser editados. A edição real depende da API." />}</ManagementPage>;
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  return <ManagementPage scrollRef={scrollRef} title={editId ? 'Editar projeto' : 'Novo projeto'} subtitle="Contexto, datas e competências prioritárias." backTo="/teacher/projects">{__DEV__ && (!editId || initial?.stage === 'draft') ? <ProjectForm key={editId ?? 'new'} initial={initial} scrollToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: false })} /> : <EmptyState title="Edição indisponível" description="Só os rascunhos demonstrativos podem ser editados. A edição real depende da API." />}</ManagementPage>;
 }
 const projectSteps = ['Dados gerais', 'Participantes e datas', 'Competências prioritárias', 'Revisão final'];
 
-function ProjectForm({ initial }: { initial?: SprintProject }) {
+function ProjectForm({ initial, scrollToTop }: { initial?: SprintProject; scrollToTop: () => void }) {
   const { session: owner } = useManagement();
   const { update } = useTeacherProjects();
   const units = useTeacherUnits();
@@ -115,8 +116,14 @@ function ProjectForm({ initial }: { initial?: SprintProject }) {
       if (step === 0) validateProjectDetails(project, unitIds);
       if (step === 1) validateProjectSchedule(project);
       if (step === 2) validateWeights(project.weights);
-      setStep(step + 1);
+      goTo(step + 1);
     });
+  }
+
+  function goTo(nextStep: number) {
+    Keyboard.dismiss();
+    setStep(nextStep);
+    scrollToTop();
   }
 
   function save() {
@@ -165,7 +172,7 @@ function ProjectForm({ initial }: { initial?: SprintProject }) {
     {step < 3
       ? <AppButton title={step === 2 ? 'Rever projeto' : 'Continuar'} disabled={step === 0 && !units.length} onPress={next} />
       : <AppButton title="Guardar rascunho" onPress={save} />}
-    {step > 0 && <AppButton title="Etapa anterior" variant="outline" onPress={() => run(() => setStep(step - 1))} />}
+    {step > 0 && <AppButton title="Etapa anterior" variant="outline" onPress={() => run(() => goTo(step - 1))} />}
   </>;
 }
 
@@ -247,31 +254,40 @@ export function TeacherProjectDetail() {
   const { projects, requests, update } = useTeacherProjects();
   const units = useTeacherUnits();
   const project = projects.find((item) => item.id === id);
-  const [confirmation, setConfirmation] = useState<'open' | 'close' | 'publish' | 'complete' | null>(null);
-  const { error, run, clearError } = useFeedback();
   const router = useRouter();
 
   function change(action: (project: SprintProject) => SprintProject) {
-    return run(() => update((state) => ({
-      ...state,
-      projects: state.projects.map((item) => item.id === id ? action(item) : item),
-    })));
+    try {
+      update((state) => ({
+        ...state,
+        projects: state.projects.map((item) => item.id === id ? action(item) : item),
+      }));
+    } catch (cause) {
+      Alert.alert('Ação indisponível', cause instanceof Error ? cause.message : 'Tenta novamente.');
+    }
   }
 
-  function confirm() {
-    if (change((current) => {
-      if (confirmation === 'open' && current.stage === 'draft') {
-        validateSprintProject(current, units.map(({ id }) => id));
-        return { ...current, stage: 'active', registration: 'open' };
-      }
-      if (confirmation === 'close' && current.stage === 'active') return { ...current, registration: 'closed' };
-      if (confirmation === 'publish' && current.stage === 'review') {
-        validateProposal(current, current.proposal);
-        return { ...current, stage: 'published' };
-      }
-      if (confirmation === 'complete' && current.stage === 'published') return { ...current, stage: 'completed' };
-      throw new Error('Esta ação já não está disponível para o estado atual do projeto.');
-    })) setConfirmation(null);
+  function confirm(action: 'open' | 'close' | 'publish' | 'complete') {
+    const labels = { open: 'Abrir inscrições?', close: 'Encerrar inscrições?', publish: 'Publicar grupos?', complete: 'Concluir projeto?' };
+    const message = action === 'close' && pending > 0
+      ? 'Os pedidos pendentes ficam por resolver.'
+      : action === 'publish' ? 'O aluno de demonstração poderá consultar o grupo na sua área de inscrições.' : undefined;
+    Alert.alert(labels[action], message, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Confirmar', onPress: () => change((current) => {
+        if (action === 'open' && current.stage === 'draft') {
+          validateSprintProject(current, units.map(({ id }) => id));
+          return { ...current, stage: 'active', registration: 'open' };
+        }
+        if (action === 'close' && current.stage === 'active') return { ...current, registration: 'closed' };
+        if (action === 'publish' && current.stage === 'review') {
+          validateProposal(current, current.proposal);
+          return { ...current, stage: 'published' };
+        }
+        if (action === 'complete' && current.stage === 'published') return { ...current, stage: 'completed' };
+        throw new Error('Esta ação já não está disponível para o estado atual do projeto.');
+      }) },
+    ]);
   }
 
   function simulate() {
@@ -295,7 +311,7 @@ export function TeacherProjectDetail() {
   const pending = requests.filter((request) => request.projectId === project.id && request.status === 'pending').length;
   const canShowProposal = previewProposal(project) !== null;
   const hasGroups = ['review', 'published', 'completed'].includes(project.stage);
-  const confirmLabels = { open: 'Abrir inscrições?', close: 'Encerrar inscrições?', publish: 'Publicar grupos?', complete: 'Concluir projeto?' };
+
 
   return <ManagementPage title={project.name} backTo="/teacher/projects">
     <Section title="Informações gerais">
@@ -305,14 +321,6 @@ export function TeacherProjectDetail() {
         <AppText>{project.description}</AppText>
       </AppCard>
     </Section>
-    {confirmation && <AppCard style={ui.stack}>
-      <AppText variant="heading">{confirmLabels[confirmation]}</AppText>
-      {confirmation === 'close' && pending > 0 && <AppText tone="secondary">Os pedidos que ainda estiverem pendentes ficam por resolver.</AppText>}
-      {confirmation === 'publish' && <AppText tone="secondary">O aluno de demonstração poderá consultar o grupo na sua área de inscrições.</AppText>}
-      <AppButton title="Confirmar" onPress={confirm} />
-      <AppButton title="Cancelar" variant="outline" onPress={() => { setConfirmation(null); clearError(); }} />
-    </AppCard>}
-    <Feedback message={error} />
     <Section title="Inscrições">
       <AppCard style={ui.stackSmall}>
         <AppBadge label={registrationLabels[registration]} />
@@ -323,9 +331,9 @@ export function TeacherProjectDetail() {
         onPress={() => router.push({ pathname: '/teacher/requests', params: { projectId: project.id } })} />}
       {project.stage === 'draft' && <>
         <AppButton title="Editar rascunho" variant="outline" onPress={() => router.push({ pathname: '/teacher/project/new', params: { editId: project.id } })} />
-        <AppButton title="Abrir inscrições" onPress={() => setConfirmation('open')} />
+        <AppButton title="Abrir inscrições" onPress={() => confirm('open')} />
       </>}
-      {project.stage === 'active' && registration === 'open' && <AppButton title="Encerrar inscrições" variant="outline" onPress={() => setConfirmation('close')} />}
+      {project.stage === 'active' && registration === 'open' && <AppButton title="Encerrar inscrições" variant="outline" onPress={() => confirm('close')} />}
     </Section>
     <Section title="Datas"><AppCard><ProjectDates project={project} /></AppCard></Section>
     <Section title="Competências prioritárias"><AppCard><WeightEditor value={project.weights} /></AppCard></Section>
@@ -333,7 +341,7 @@ export function TeacherProjectDetail() {
       {hasGroups ? <>
         <AppText variant="caption" tone="secondary">{project.stage === 'review' ? 'Proposta de exemplo em revisão' : 'Grupos publicados na demonstração'}</AppText>
         <GroupCards project={project} />
-        {project.stage === 'review' && <AppButton title="Publicar grupos" onPress={() => setConfirmation('publish')} />}
+        {project.stage === 'review' && <AppButton title="Publicar grupos" onPress={() => confirm('publish')} />}
       </> : project.stage === 'active' && registration === 'closed' ? (
         canShowProposal ? <AppButton title="Consultar proposta de exemplo" onPress={simulate} /> : <AppText tone="secondary">
           {project.id === 'sprint-demo' ? 'Há propostas para o elenco inicial e para o elenco com a Leonor. Podes repor os exemplos no Perfil.' : 'A simulação deste projeto estará disponível com a integração do servidor.'}
@@ -341,7 +349,7 @@ export function TeacherProjectDetail() {
       ) : <AppText tone="secondary">A proposta de grupos fica disponível após o encerramento das inscrições.</AppText>}
     </Section>
     <Section title="Avaliação">
-      {project.stage === 'published' && <AppButton title="Concluir projeto" onPress={() => setConfirmation('complete')} />}
+      {project.stage === 'published' && <AppButton title="Concluir projeto" onPress={() => confirm('complete')} />}
       {project.stage === 'completed' ? <>
         {project.evaluation && <Feedback success message="Avaliação guardada nesta sessão demonstrativa." />}
         <AppButton title={project.evaluation ? 'Rever avaliação' : 'Avaliar projeto'} onPress={() => router.push({ pathname: '/teacher/project/evaluate', params: { id: project.id } })} />
