@@ -7,11 +7,13 @@ import { BrandMark } from '@/components/BrandMark';
 import { EntryHeader } from '@/components/EntryHeader';
 import { Screen } from '@/components/Screen';
 import { DemoAccountPanel } from '@/features/student/DemoAccountPanel';
+import { useAdminSession } from '@/features/admin/AdminSession';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidth, radius, spacing } from '@/theme/tokens';
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const { startPreview } = useAdminSession();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const artSize = Math.min(width - spacing.xl * 2, 320);
@@ -26,6 +28,7 @@ export default function WelcomeScreen() {
           <AppText tone="secondary">Escolhe um aluno de teste para ver os dados académicos reais do backend.</AppText>
         </View>
         <DemoAccountPanel />
+        <AppButton title="Explorar Administrador · demo" variant="secondary" onPress={() => startPreview('admin@demo.studymatch.pt')} />
         <AppButton title="Ir para o Login" variant="outline" onPress={() => router.push('/login')} />
         <AppText variant="caption" tone="secondary">O painel é demonstrativo e não autentica uma conta.</AppText>
       </View>
