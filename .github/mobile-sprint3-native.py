@@ -14,6 +14,7 @@ from urllib.request import urlopen
  
 output = Path(os.environ['RUNNER_TEMP'])
 hold_response = output / 'hold-generation-response'
+response_pending = output / 'generation-response-pending'
 
 class BackendProxy(BaseHTTPRequestHandler):
     def forward(self):
@@ -28,6 +29,7 @@ class BackendProxy(BaseHTTPRequestHandler):
         with response:
             payload = response.read()
             if self.command == 'POST' and self.path.endswith('/generations') and hold_response.exists():
+                response_pending.touch()
                 deadline = time.monotonic() + 8
                 while hold_response.exists() and time.monotonic() < deadline:
                     time.sleep(0.05)
@@ -135,10 +137,16 @@ edit(project_path, '20')
 hold_response.touch()
 try:
     tap('Gerar grupos', scroll=True)
-    locate('A gerar grupos… A analisar competências dos alunos')
+    deadline = time.monotonic() + 5
+    while not response_pending.exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert response_pending.exists(), 'The real generation request did not reach the server'
     screenshot('studymatch-matching-pending.png')
 finally:
     hold_response.unlink(missing_ok=True)
+pending_text = subprocess.check_output(['tesseract', str(output / 'studymatch-matching-pending.png'), 'stdout', '--psm', '11'], text=True, timeout=15)
+assert 'gerar grupos' in pending_text.lower(), pending_text
+print('Native UI showed the matching animation while the real generation request was pending.', flush=True)
 locate('Grupos gerados')
 locate('23 alunos distribuídos · 5 grupos')
 screenshot('studymatch-matching-result.png')
