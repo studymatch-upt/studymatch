@@ -19,6 +19,7 @@ import { RoleSelector, type DemoRole } from '@/components/RoleSelector';
 import { Screen } from '@/components/Screen';
 import { emailError as getEmailError } from '@/features/entry/validation';
 import { useDemoSession } from '@/features/student/DemoSession';
+import { useManagement } from '@/features/management/ManagementProvider';
 import { useAdminSession } from '@/features/admin/AdminSession';
 import { useTheme } from '@/theme/ThemeProvider';
 import { dimensions, opacity, spacing } from '@/theme/tokens';
@@ -26,6 +27,7 @@ import { dimensions, opacity, spacing } from '@/theme/tokens';
 export default function LoginScreen() {
   const router = useRouter();
   const { startStudentSession } = useDemoSession();
+  const { startSession } = useManagement();
   const { startPreview } = useAdminSession();
   const { colors } = useTheme();
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -55,7 +57,7 @@ export default function LoginScreen() {
     setPassword('');
     if (role === 'aluno') {
       await startStudentSession(email);
-    } else if (role === 'administrador' && __DEV__) {
+    } else if (role === 'professor' && __DEV__) { startSession('professor', email); } else if (role === 'administrador' && __DEV__) {
       startPreview(email);
     } else {
       router.push({ pathname: '/demo', params: { role } });
