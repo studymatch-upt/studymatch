@@ -2,7 +2,7 @@ set -euo pipefail
 output=$RUNNER_TEMP
 java -jar backend/target/group-matcher-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo > "$output/studymatch-demo-backend.log" 2>&1 &
 backend_pid=$!
-(cd mobile && EXPO_PUBLIC_STUDYMATCH_API_URL=http://10.0.2.2:8080 EXPO_DEBUG=1 EXPO_NO_TELEMETRY=1 npx --no-install expo start --go --localhost --offline --port 8081) > "$output/studymatch-metro.log" 2>&1 &
+(cd mobile && EXPO_PUBLIC_STUDYMATCH_API_URL=http://10.0.2.2:8080 EXPO_NO_TELEMETRY=1 npx expo start --go --android --localhost --port 8081) > "$output/studymatch-metro.log" 2>&1 &
 metro_pid=$!
 cleanup() {
   local status=$?
@@ -14,20 +14,18 @@ cleanup() {
   kill "$backend_pid" "$metro_pid" 2>/dev/null || true
 }
 trap cleanup EXIT
-for server in http://127.0.0.1:8080/actuator/health http://127.0.0.1:8081/status; do
-  for attempt in {1..90}; do
-    if curl --silent --fail --max-time 2 "$server" > /dev/null; then break; fi
-    sleep 1
-  done
-  curl --silent --show-error --fail "$server"
+for attempt in {1..100}; do
+  if curl --silent --fail --max-time 2 http://127.0.0.1:8080/actuator/health > /dev/null; then break; fi
+  sleep 1
 done
-apk_dir=$(mktemp -d "$output/expo-go.XXXXXX")
-(cd "$apk_dir" && npx --yes expo-go download android 58)
-apk=$(find "$apk_dir" -maxdepth 1 -type f -name '*.apk' -print -quit)
-test -n "$apk"
-adb install -r "$apk"
+curl --silent --show-error --fail http://127.0.0.1:8080/actuator/health
 adb reverse tcp:8081 tcp:8081
 adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell input keyevent 82
-adb shell am start -a android.intent.action.VIEW -d exp://127.0.0.1:8081 -p host.exp.exponent
+for attempt in {1..120}; do
+  if grep -Fq 'Android Bundled' "$output/studymatch-metro.log"; then break; fi
+  kill -0 "$metro_pid" || exit 1
+  sleep 1
+done
+grep -F 'Android Bundled' "$output/studymatch-metro.log"
 python3 .github/mobile-sprint3-native.py

@@ -8,7 +8,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 16
     services:
       mysql:
         image: mysql:8.4
