@@ -8,7 +8,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.qs.groupmatcher.dto.CreateProjectRequest;
-import com.qs.groupmatcher.dto.GroupResponse;
 import com.qs.groupmatcher.dto.ProjectDetailResponse;
 import com.qs.groupmatcher.dto.UserResponse;
 import com.qs.groupmatcher.exception.BusinessRuleException;
@@ -18,7 +17,6 @@ import com.qs.groupmatcher.model.Role;
 import com.qs.groupmatcher.model.User;
 import com.qs.groupmatcher.repository.ProjectRepository;
 import com.qs.groupmatcher.repository.UserRepository;
-import com.qs.groupmatcher.service.grouping.BalancedSequentialGroupFormationStrategy;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -53,11 +51,11 @@ class ProjectServiceTest {
     @BeforeEach
     void setUp() {
         service = new ProjectService(
-                projectRepository, userRepository, new BalancedSequentialGroupFormationStrategy());
+                projectRepository, userRepository);
     }
 
     @Test
-    void createsProjectWithAutoFormedGroups() {
+    void storesEligibleStudentsWithoutCreatingGroups() {
         when(userRepository.findById(TEACHER_ID)).thenReturn(Optional.of(teacher));
         when(userRepository.findAllById(any())).thenReturn(students);
         when(projectRepository.save(any(Project.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -68,10 +66,9 @@ class ProjectServiceTest {
         assertThat(result.name()).isEqualTo("Web App");
         assertThat(result.groupSize()).isEqualTo(2);
         assertThat(result.teacher().id()).isEqualTo(TEACHER_ID);
-        assertThat(result.groups()).extracting(GroupResponse::name)
-                .containsExactly("Group 1", "Group 2", "Group 3");
-        assertThat(result.groups()).extracting(group -> group.members().stream().map(UserResponse::id).toList())
-                .containsExactly(List.of(10L, 13L), List.of(11L, 14L), List.of(12L));
+        assertThat(result.groups()).isEmpty();
+        assertThat(result.students()).extracting(UserResponse::id)
+                .containsExactly(10L, 11L, 12L, 13L, 14L);
     }
 
     @Test
@@ -82,7 +79,7 @@ class ProjectServiceTest {
 
         ProjectDetailResponse result = service.createProject(request("P", 5, List.of(10L, 11L, 12L, 13L, 14L)));
 
-        assertThat(result.groups().getFirst().members()).extracting(UserResponse::id)
+        assertThat(result.students()).extracting(UserResponse::id)
                 .containsExactly(10L, 11L, 12L, 13L, 14L);
     }
 

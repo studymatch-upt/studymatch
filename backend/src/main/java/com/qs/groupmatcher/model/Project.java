@@ -1,22 +1,21 @@
 package com.qs.groupmatcher.model;
 
 import com.qs.groupmatcher.service.profile.Competency;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.MapKeyColumn;
-import jakarta.persistence.MapKeyEnumerated;
-import org.hibernate.annotations.MapKeyJdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapKeyColumn;
+import jakarta.persistence.MapKeyEnumerated;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
@@ -24,9 +23,11 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
+import org.hibernate.annotations.MapKeyJdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "project")
@@ -52,9 +53,15 @@ public class Project {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("number ASC")
-    private List<ProjectGroup> groups = new ArrayList<>();
+    @ManyToMany
+    @JoinTable(name = "project_student", joinColumns = @JoinColumn(name = "project_id"),
+            inverseJoinColumns = @JoinColumn(name = "student_id"))
+    @OrderBy("id ASC")
+    private List<User> students = new ArrayList<>();
+
+    @OneToMany(mappedBy = "project")
+    @OrderBy("id DESC")
+    private List<GroupGeneration> generations = new ArrayList<>();
 
     @ElementCollection
     @CollectionTable(name = "project_competency_weight", joinColumns = @JoinColumn(name = "project_id"))
@@ -84,11 +91,13 @@ public class Project {
         this.teacher = teacher;
     }
 
-    /** Creates the next numbered group in this project with the given members. */
-    public ProjectGroup addGroup(List<User> members) {
-        ProjectGroup group = new ProjectGroup(this, groups.size() + 1, members);
-        groups.add(group);
-        return group;
+    public void selectStudents(List<User> selected) {
+        students.clear();
+        students.addAll(selected);
+    }
+
+    public List<User> getStudents() {
+        return Collections.unmodifiableList(students);
     }
 
     @PrePersist
@@ -123,6 +132,6 @@ public class Project {
     }
 
     public List<ProjectGroup> getGroups() {
-        return Collections.unmodifiableList(groups);
+        return generations.isEmpty() ? List.of() : generations.getFirst().getGroups();
     }
 }

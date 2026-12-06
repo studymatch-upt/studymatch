@@ -10,7 +10,6 @@ import com.qs.groupmatcher.model.Role;
 import com.qs.groupmatcher.model.User;
 import com.qs.groupmatcher.repository.ProjectRepository;
 import com.qs.groupmatcher.repository.UserRepository;
-import com.qs.groupmatcher.service.grouping.GroupFormationStrategy;
 import com.qs.groupmatcher.service.profile.Competency;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,20 +26,16 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
-    private final GroupFormationStrategy groupFormationStrategy;
 
     public ProjectService(
             ProjectRepository projectRepository,
-            UserRepository userRepository,
-            GroupFormationStrategy groupFormationStrategy) {
+            UserRepository userRepository) {
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
-        this.groupFormationStrategy = groupFormationStrategy;
     }
 
     /**
-     * Creates a project and immediately splits the selected students into groups,
-     * all in one transaction: either the project and every group are saved, or nothing is.
+     * Creates a project and stores the eligible students for future generations.
      */
     @Transactional
     public ProjectDetailResponse createProject(CreateProjectRequest request) {
@@ -55,18 +50,17 @@ public class ProjectService {
         Project project = new Project(
                 request.name().strip(),
                 normalizeDescription(request.description()),
-                request.groupSize(),
+                request.groupSize() == null ? 5 : request.groupSize(),
                 teacher);
         project.setCompetencyWeights(ProjectWeights.validate(request.competencyWeights()));
-        groupFormationStrategy.formGroups(students, request.groupSize())
-                .forEach(project::addGroup);
+        project.selectStudents(students);
 
         return ProjectDetailResponse.from(projectRepository.save(project));
     }
 
     @Transactional
     public ProjectDetailResponse updateWeights(Long id, Map<Competency, Double> weights) {
-        Project project = projectRepository.findById(id)
+        Project project = projectRepository.findForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Project", id));
         project.setCompetencyWeights(ProjectWeights.validate(weights));
         return ProjectDetailResponse.from(project);
