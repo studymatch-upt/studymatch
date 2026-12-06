@@ -1,4 +1,5 @@
 # Local MySQL for development: `docker compose up -d`
+# SonarQube (quality pipeline): `docker compose --profile quality up -d`
 # Credentials match the defaults in backend/src/main/resources/application.yml.
 services:
   mysql:
@@ -18,5 +19,33 @@ services:
       interval: 5s
       retries: 10
 
+  sonarqube:
+    image: sonarqube:community
+    profiles: ["quality"]
+    depends_on: [sonar-db]
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: sonar
+    ports: ["9000:9000"]
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+      - sonar-extensions:/opt/sonarqube/extensions
+      - sonar-logs:/opt/sonarqube/logs
+
+  sonar-db:
+    image: postgres:16
+    profiles: ["quality"]
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: sonar
+      POSTGRES_DB: sonar
+    volumes:
+      - sonar-db:/var/lib/postgresql/data
+
 volumes:
   mysql-data:
+  sonar-data:
+  sonar-extensions:
+  sonar-logs:
+  sonar-db:

@@ -65,9 +65,6 @@ describe('CreateProjectPage', () => {
     await screen.findByText('Carla')
 
     await user.type(screen.getByLabelText('Project name'), '  Quality App ')
-    const size = screen.getByLabelText('Students per group')
-    await user.clear(size)
-    await user.type(size, '2')
     await user.click(screen.getByLabelText('Select all'))
     await user.click(screen.getByLabelText('Diogo'))
     await user.click(screen.getByRole('button', { name: /create project/i }))
@@ -76,7 +73,6 @@ describe('CreateProjectPage', () => {
     expect(postedBody()).toEqual({
       name: 'Quality App',
       description: '',
-      groupSize: 2,
       teacherId: 1,
       studentIds: [10, 12],
     })

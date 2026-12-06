@@ -6,9 +6,7 @@ import { useApi } from '../api/useApi'
 import { fetchUsersByRole } from '../api/users'
 import { useCurrentTeacher } from '../context/currentTeacher'
 
-const MAX_GROUP_SIZE = 50
-
-type FieldErrors = Partial<Record<'name' | 'groupSize' | 'studentIds', string>>
+type FieldErrors = Partial<Record<'name' | 'studentIds', string>>
 
 export function CreateProjectPage() {
   const navigate = useNavigate()
@@ -21,7 +19,6 @@ export function CreateProjectPage() {
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [groupSize, setGroupSize] = useState('3')
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [submitError, setSubmitError] = useState<string>()
@@ -45,10 +42,6 @@ export function CreateProjectPage() {
   function validate(): FieldErrors {
     const errors: FieldErrors = {}
     if (!name.trim()) errors.name = 'Name is required'
-    const size = Number(groupSize)
-    if (!Number.isInteger(size) || size < 1 || size > MAX_GROUP_SIZE) {
-      errors.groupSize = `Enter a whole number between 1 and ${MAX_GROUP_SIZE}`
-    }
     if (selected.size === 0) errors.studentIds = 'Select at least one student'
     return errors
   }
@@ -62,12 +55,10 @@ export function CreateProjectPage() {
 
     setSubmitting(true)
     try {
-      // Keep the on-screen order so groups follow the list the teacher sees.
       const studentIds = students.filter((s) => selected.has(s.id)).map((s) => s.id)
       const project = await createProject({
         name: name.trim(),
         description: description.trim(),
-        groupSize: Number(groupSize),
         teacherId: currentTeacher.id,
         studentIds,
       })
@@ -119,28 +110,14 @@ export function CreateProjectPage() {
           />
         </div>
 
-        <div className="field narrow">
-          <label htmlFor={`${ids}-size`}>Students per group</label>
-          <input
-            id={`${ids}-size`}
-            type="number"
-            min={1}
-            max={MAX_GROUP_SIZE}
-            value={groupSize}
-            onChange={(e) => setGroupSize(e.target.value)}
-            aria-invalid={!!fieldErrors.groupSize}
-            aria-describedby={`${ids}-size-hint`}
-          />
-          <small id={`${ids}-size-hint`} className="hint">
-            Maximum per group. Groups are balanced, so some may have one fewer.
-          </small>
-          {fieldErrors.groupSize && <small className="error">{fieldErrors.groupSize}</small>}
-        </div>
-
         <fieldset className="field">
           <legend>
             Students <span className="muted">({selected.size} selected)</span>
           </legend>
+          <small className="hint">
+            Groups of 4 or 5 are formed on the project page after it is created. A roster of 1–3, 6, 7
+            or 11 students can't be split that way.
+          </small>
           {loading && <p>Loading students…</p>}
           {loadError && (
             <p role="alert" className="error">
@@ -177,7 +154,7 @@ export function CreateProjectPage() {
         )}
 
         <button type="submit" className="button primary" disabled={submitting || !currentTeacher}>
-          {submitting ? 'Creating…' : 'Create project and form groups'}
+          {submitting ? 'Creating…' : 'Create project'}
         </button>
       </form>
     </section>

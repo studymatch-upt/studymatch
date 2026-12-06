@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="StudyMatch · Integration (Sprint 3 §7)" tests="23" time="0.870">
+  <testsuite name="0 · Setup / Find the seeded teacher" id="f7d271af-461c-4768-91dc-f3ca9e581a53" timestamp="2026-12-06T21:57:02.065Z" tests="3" failures="0" errors="0" time="0.040">
+    <testcase name="Status is 200" time="0.040" classname="0SetupFindTheSeededTeacher"/>
+    <testcase name="Every user returned is a teacher" time="0.040" classname="0SetupFindTheSeededTeacher"/>
+    <testcase name="Seeded teacher Ana exists" time="0.040" classname="0SetupFindTheSeededTeacher"/>
+  </testsuite>
+  <testsuite name="0 · Setup / Find the seeded students" id="f775a3a4-e240-4480-a967-2b9c0d94414f" timestamp="2026-12-06T21:57:02.065Z" tests="3" failures="0" errors="0" time="0.035">
+    <testcase name="Status is 200" time="0.035" classname="0SetupFindTheSeededStudents"/>
+    <testcase name="All 12 seeded students are present" time="0.035" classname="0SetupFindTheSeededStudents"/>
+    <testcase name="Every user returned is a student" time="0.035" classname="0SetupFindTheSeededStudents"/>
+  </testsuite>
+  <testsuite name="1 · Successful operation / Create a student" id="49d0ebb4-5962-4b60-a7ed-c0d86f40848b" timestamp="2026-12-06T21:57:02.065Z" tests="3" failures="0" errors="0" time="0.123">
+    <testcase name="Status is 201 Created" time="0.123" classname="1SuccessfulOperationCreateAStudent"/>
+    <testcase name="Location header points to the new student" time="0.123" classname="1SuccessfulOperationCreateAStudent"/>
+    <testcase name="Response echoes the submitted data" time="0.123" classname="1SuccessfulOperationCreateAStudent"/>
+  </testsuite>
+  <testsuite name="2 · Invalid operations / Missing email and curricular year out of range" id="cb65818f-a832-46d9-a6b8-80c254333afb" timestamp="2026-12-06T21:57:02.065Z" tests="4" failures="0" errors="0" time="0.033">
+    <testcase name="Status is 400" time="0.033" classname="2InvalidOperationsMissingEmailAndCurricularYearOutOfRange"/>
+    <testcase name="Error body is a ProblemDetail" time="0.033" classname="2InvalidOperationsMissingEmailAndCurricularYearOutOfRange"/>
+    <testcase name="No internal details leak" time="0.033" classname="2InvalidOperationsMissingEmailAndCurricularYearOutOfRange"/>
+    <testcase name="Each invalid field is reported" time="0.033" classname="2InvalidOperationsMissingEmailAndCurricularYearOutOfRange"/>
+  </testsuite>
+  <testsuite name="2 · Invalid operations / Grade above 20 and attempt 0" id="56268158-a91f-4822-a11e-0e2d58d82432" timestamp="2026-12-06T21:57:02.065Z" tests="4" failures="0" errors="0" time="0.043">
+    <testcase name="Status is 400" time="0.043" classname="2InvalidOperationsGradeAbove20AndAttempt0"/>
+    <testcase name="Error body is a ProblemDetail" time="0.043" classname="2InvalidOperationsGradeAbove20AndAttempt0"/>
+    <testcase name="No internal details leak" time="0.043" classname="2InvalidOperationsGradeAbove20AndAttempt0"/>
+    <testcase name="Grade and attempt are reported" time="0.043" classname="2InvalidOperationsGradeAbove20AndAttempt0"/>
+  </testsuite>
+  <testsuite name="2 · Invalid operations / Student that does not exist" id="2dd133d9-a82a-4c51-9063-f0fbf8f9ab51" timestamp="2026-12-06T21:57:02.065Z" tests="3" failures="0" errors="0" time="0.015">
+    <testcase name="Status is 404" time="0.015" classname="2InvalidOperationsStudentThatDoesNotExist"/>
+    <testcase name="Error body is a ProblemDetail" time="0.015" classname="2InvalidOperationsStudentThatDoesNotExist"/>
+    <testcase name="No internal details leak" time="0.015" classname="2InvalidOperationsStudentThatDoesNotExist"/>
+  </testsuite>
+  <testsuite name="2 · Invalid operations / Malformed JSON" id="61958ca2-f45b-4b65-8ae7-aa6443adaafd" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.013">
+    <testcase name="Status is 400" time="0.013" classname="2InvalidOperationsMalformedJson"/>
+    <testcase name="No internal details leak" time="0.013" classname="2InvalidOperationsMalformedJson"/>
+  </testsuite>
+  <testsuite name="2 · Invalid operations / Duplicate email" id="cf1b99fb-64b9-411e-91a4-fe96ddd26910" timestamp="2026-12-06T21:57:02.065Z" tests="4" failures="0" errors="0" time="0.009">
+    <testcase name="Status is 409 Conflict" time="0.009" classname="2InvalidOperationsDuplicateEmail"/>
+    <testcase name="Error body is a ProblemDetail" time="0.009" classname="2InvalidOperationsDuplicateEmail"/>
+    <testcase name="No internal details leak" time="0.009" classname="2InvalidOperationsDuplicateEmail"/>
+    <testcase name="The conflict is explained" time="0.009" classname="2InvalidOperationsDuplicateEmail"/>
+  </testsuite>
+  <testsuite name="3 · Persistence / Read the created student back" id="adc5c4e5-9cca-4ec9-aef0-332c958096be" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status is 200" time="0.008" classname="3PersistenceReadTheCreatedStudentBack"/>
+    <testcase name="Stored data matches what was submitted" time="0.008" classname="3PersistenceReadTheCreatedStudentBack"/>
+  </testsuite>
+  <testsuite name="3 · Persistence / Update the student" id="90c70797-2638-4c04-acf2-ff1213ceb8ee" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.028">
+    <testcase name="Status is 200" time="0.028" classname="3PersistenceUpdateTheStudent"/>
+    <testcase name="Update is returned" time="0.028" classname="3PersistenceUpdateTheStudent"/>
+  </testsuite>
+  <testsuite name="3 · Persistence / Read it again after the update" id="859902bd-508b-46db-be25-7c832e833efe" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status is 200" time="0.008" classname="3PersistenceReadItAgainAfterTheUpdate"/>
+    <testcase name="The update was persisted" time="0.008" classname="3PersistenceReadItAgainAfterTheUpdate"/>
+  </testsuite>
+  <testsuite name="4 · Business workflow / Create a course unit" id="c23a0750-3c3f-4507-b874-8ed24b46bfcf" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.054">
+    <testcase name="Status is 201" time="0.054" classname="4BusinessWorkflowCreateACourseUnit"/>
+    <testcase name="Weights are stored" time="0.054" classname="4BusinessWorkflowCreateACourseUnit"/>
+  </testsuite>
+  <testsuite name="4 · Business workflow / Record a grade for the student" id="172cda7a-3e80-40f4-ba69-e89138a104bd" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.022">
+    <testcase name="Status is 201" time="0.022" classname="4BusinessWorkflowRecordAGradeForTheStudent"/>
+    <testcase name="Enrollment links the student to the course unit" time="0.022" classname="4BusinessWorkflowRecordAGradeForTheStudent"/>
+  </testsuite>
+  <testsuite name="4 · Business workflow / Answer the questionnaire" id="a9d066dc-6828-41bf-98e9-6f83202a5a2c" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.031">
+    <testcase name="Status is 200" time="0.031" classname="4BusinessWorkflowAnswerTheQuestionnaire"/>
+    <testcase name="All six answers are stored" time="0.031" classname="4BusinessWorkflowAnswerTheQuestionnaire"/>
+  </testsuite>
+  <testsuite name="4 · Business workflow / Read the computed profile" id="5661622e-6b37-44dc-bd6e-c0f56a519ccb" timestamp="2026-12-06T21:57:02.065Z" tests="4" failures="0" errors="0" time="0.031">
+    <testcase name="Status is 200" time="0.031" classname="4BusinessWorkflowReadTheComputedProfile"/>
+    <testcase name="Profile belongs to the student" time="0.031" classname="4BusinessWorkflowReadTheComputedProfile"/>
+    <testcase name="Grade and questionnaire are both used" time="0.031" classname="4BusinessWorkflowReadTheComputedProfile"/>
+    <testcase name="Scores are on the 0-100 scale" time="0.031" classname="4BusinessWorkflowReadTheComputedProfile"/>
+  </testsuite>
+  <testsuite name="4 · Business workflow / Create a project with 13 students" id="59da3a9c-bc2d-42b3-b1a2-615ab9daa199" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.077">
+    <testcase name="Status is 201" time="0.077" classname="4BusinessWorkflowCreateAProjectWith13Students"/>
+    <testcase name="Project has the teacher and all 13 students, and no groups yet" time="0.077" classname="4BusinessWorkflowCreateAProjectWith13Students"/>
+  </testsuite>
+  <testsuite name="4 · Business workflow / Set the competency weights" id="3daee667-f45e-49a1-8daf-d2dd8558e0d1" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.054">
+    <testcase name="Status is 200" time="0.054" classname="4BusinessWorkflowSetTheCompetencyWeights"/>
+    <testcase name="New weights are stored" time="0.054" classname="4BusinessWorkflowSetTheCompetencyWeights"/>
+  </testsuite>
+  <testsuite name="5 · Group generation / Generate the groups" id="bfd187a6-d327-4b99-9375-013a9f757b8f" timestamp="2026-12-06T21:57:02.065Z" tests="5" failures="0" errors="0" time="0.146">
+    <testcase name="Status is 201" time="0.146" classname="5GroupGenerationGenerateTheGroups"/>
+    <testcase name="Location header points to the generation" time="0.146" classname="5GroupGenerationGenerateTheGroups"/>
+    <testcase name="13 students form 3 groups of 4 or 5" time="0.146" classname="5GroupGenerationGenerateTheGroups"/>
+    <testcase name="Every project student is in exactly one group" time="0.146" classname="5GroupGenerationGenerateTheGroups"/>
+    <testcase name="Each group comes with an explanation" time="0.146" classname="5GroupGenerationGenerateTheGroups"/>
+  </testsuite>
+  <testsuite name="5 · Group generation / Read the generation back" id="1a0a3fe1-1934-4021-960c-f6820bca2c16" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.014">
+    <testcase name="Status is 200" time="0.014" classname="5GroupGenerationReadTheGenerationBack"/>
+    <testcase name="Same groups as when they were generated" time="0.014" classname="5GroupGenerationReadTheGenerationBack"/>
+  </testsuite>
+  <testsuite name="5 · Group generation / List the project's generations" id="de703858-8bee-4cf0-81c8-008ae8f038e4" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.025">
+    <testcase name="Status is 200" time="0.025" classname="5GroupGenerationListTheProjectsGenerations"/>
+    <testcase name="Newest generation is listed first with 3 groups" time="0.025" classname="5GroupGenerationListTheProjectsGenerations"/>
+  </testsuite>
+  <testsuite name="5 · Group generation / Project shows the latest groups" id="e6a785ca-e864-4393-b95a-b28de99c9844" timestamp="2026-12-06T21:57:02.065Z" tests="2" failures="0" errors="0" time="0.016">
+    <testcase name="Status is 200" time="0.016" classname="5GroupGenerationProjectShowsTheLatestGroups"/>
+    <testcase name="Project detail now has the 3 generated groups" time="0.016" classname="5GroupGenerationProjectShowsTheLatestGroups"/>
+  </testsuite>
+  <testsuite name="5 · Group generation / Create a project with only 3 students" id="46fcba3a-ff15-46c2-b015-af11ccc7b370" timestamp="2026-12-06T21:57:02.065Z" tests="1" failures="0" errors="0" time="0.019">
+    <testcase name="Status is 201" time="0.019" classname="5GroupGenerationCreateAProjectWithOnly3Students"/>
+  </testsuite>
+  <testsuite name="5 · Group generation / Generation is refused for 3 students" id="f82b8aba-e052-4cb4-90d5-d38aa7078e02" timestamp="2026-12-06T21:57:02.065Z" tests="4" failures="0" errors="0" time="0.026">
+    <testcase name="Status is 422" time="0.026" classname="5GroupGenerationGenerationIsRefusedFor3Students"/>
+    <testcase name="Error body is a ProblemDetail" time="0.026" classname="5GroupGenerationGenerationIsRefusedFor3Students"/>
+    <testcase name="No internal details leak" time="0.026" classname="5GroupGenerationGenerationIsRefusedFor3Students"/>
+    <testcase name="The reason is given" time="0.026" classname="5GroupGenerationGenerationIsRefusedFor3Students"/>
+  </testsuite>
+</testsuites>

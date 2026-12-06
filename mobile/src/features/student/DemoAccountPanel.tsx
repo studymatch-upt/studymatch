@@ -1,54 +1,63 @@
-import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@/components/AppButton';
 import { AppCard } from '@/components/AppCard';
+import { AppSelect } from '@/components/AppSelect';
 import { AppText } from '@/components/AppText';
+import { LoadingState } from '@/components/LoadingState';
 import { spacing } from '@/theme/tokens';
 import { useDemoSession } from './DemoSession';
-import { getDemoStudentByEmail, type DemoStudentEmail } from './studentApi';
+import { getDemoStudents, type ApiStudent } from './studentApi';
 
 export function DemoAccountPanel() {
   const { startOfficialStudentSession } = useDemoSession();
   const inFlight = useRef(false);
-  const [busy, setBusy] = useState<DemoStudentEmail | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [failedEmail, setFailedEmail] = useState<DemoStudentEmail | null>(null);
+  const [students, setStudents] = useState<ApiStudent[] | null>(null);
+  const [selectedId, setSelectedId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [catalogError, setCatalogError] = useState('');
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
 
-  if (!__DEV__) return null;
+  useEffect(() => {
+    if (!__DEV__) return;
+    let active = true;
+    void getDemoStudents().then((items) => {
+      if (active) setStudents(items);
+    }).catch((cause) => {
+      if (active) setCatalogError(cause instanceof Error ? cause.message : 'Não foi possível carregar os alunos.');
+    });
+    return () => { active = false; };
+  }, [retry]);
 
-  async function select(email: DemoStudentEmail) {
-    if (inFlight.current) return;
+  async function select() {
+    const student = students?.find(({ id }) => String(id) === selectedId);
+    if (inFlight.current || !student || !__DEV__) return;
     inFlight.current = true;
-    setBusy(email);
-    setError(null);
+    setBusy(true);
+    setError('');
     try {
-      const student = await getDemoStudentByEmail(email);
       await startOfficialStudentSession(student);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Não foi possível ligar ao backend.');
-      setFailedEmail(email);
     } finally {
       inFlight.current = false;
-      setBusy(null);
+      setBusy(false);
     }
   }
 
-  return <AppCard style={styles.card}>
-    <AppText variant="label" accessibilityRole="header">Alunos de teste</AppText>
-    <AppText variant="caption" tone="secondary">Acesso demonstrativo · apenas desenvolvimento</AppText>
-    <View style={styles.account}>
-      <AppButton title="Carla Mendes" variant="secondary" size="sm" loading={busy === 'carla@school.test'} disabled={busy !== null} onPress={() => void select('carla@school.test')} />
-      <AppText variant="caption" tone="secondary">Aluna com histórico académico</AppText>
-    </View>
-    <View style={styles.account}>
-      <AppButton title="Diogo Ferreira" variant="secondary" size="sm" loading={busy === 'diogo@school.test'} disabled={busy !== null} onPress={() => void select('diogo@school.test')} />
-      <AppText variant="caption" tone="secondary">Aluno sem histórico académico inicial</AppText>
-    </View>
-    {error && <>
-      <AppText variant="caption" tone="secondary" accessibilityRole="alert">{error}</AppText>
-      {failedEmail && <AppButton title="Tentar novamente" variant="outline" size="sm" onPress={() => void select(failedEmail)} />}
+  if (!__DEV__) return null;
+  return <AppCard style={{ gap: spacing.sm }}>
+    {!students && !catalogError && <LoadingState message="A carregar alunos de teste…" />}
+    {!!catalogError && <>
+      <AppText variant="caption" tone="secondary" accessibilityRole="alert">{catalogError}</AppText>
+      <AppButton title="Atualizar alunos" variant="outline" size="sm" onPress={() => { setCatalogError(''); setRetry((value) => value + 1); }} />
     </>}
+    {students?.length === 0 && <AppText tone="secondary">A API ainda não devolveu alunos de teste.</AppText>}
+    {!!students?.length && <>
+      <AppSelect label="Aluno de teste" value={selectedId} onChange={(value) => { setSelectedId(value); setError(''); }}
+        disabled={busy} options={students.map(({ id, name }) => ({ value: String(id), label: name }))} />
+      <AppButton title="Entrar como aluno" variant="secondary" disabled={!selectedId} loading={busy} onPress={() => void select()} />
+    </>}
+    {!!error && <AppText variant="caption" tone="secondary" accessibilityRole="alert">{error}</AppText>}
   </AppCard>;
 }
-
-const styles = StyleSheet.create({ card: { gap: spacing.sm }, account: { gap: spacing.xxs } });

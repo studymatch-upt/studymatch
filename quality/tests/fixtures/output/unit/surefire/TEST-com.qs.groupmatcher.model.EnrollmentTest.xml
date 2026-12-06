@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="com.qs.groupmatcher.model.EnrollmentTest" time="0.005" tests="3" errors="0" skipped="1" failures="0">
+  <properties><property name="java.version" value="21.0.5"/></properties>
+  <testcase name="acceptsBoundaryGradesAndKeepsTwoDecimals" classname="com.qs.groupmatcher.model.EnrollmentTest" time="0.003"></testcase>
+  <testcase name="rejectsGradesOutsideZeroToTwenty" classname="com.qs.groupmatcher.model.EnrollmentTest" time="0.002"></testcase>
+  <testcase name="notYetImplemented" classname="com.qs.groupmatcher.model.EnrollmentTest" time="0.0"><skipped message="disabled"/></testcase>
+</testsuite>

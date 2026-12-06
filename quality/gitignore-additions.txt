@@ -1,0 +1,5 @@
+# Quality pipeline (append to the repo's .gitignore)
+quality/output/
+quality/.venv/
+__pycache__/
+.pytest_cache/

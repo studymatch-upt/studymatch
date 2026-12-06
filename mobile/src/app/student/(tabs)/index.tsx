@@ -47,8 +47,7 @@ export default function StudentHome() {
             </View>
             <View style={[studentStyles.copy, studentStyles.flex]}>
               <AppText variant="label" numberOfLines={1}>{name}</AppText>
-              <AppText variant="caption" tone="secondary">{profile?.source === 'official' ? 'Perfil académico' : 'Autoavaliação local'} · seis competências</AppText>
-              <AppText variant="caption" tone="secondary">Sem nota global oficial</AppText>
+              <AppText variant="caption" tone="secondary">{profile?.source === 'official' ? 'Perfil académico' : 'Autoavaliação local'}</AppText>
             </View>
           </View>
         </AppCard>
@@ -71,10 +70,9 @@ export default function StudentHome() {
       <View style={studentStyles.stack}>
         <AppText variant="label" accessibilityRole="header">A tua atividade</AppText>
         <View style={styles.stats}>
-          {activity.map((item) => <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={`${item.title}, sem dados disponíveis. Abrir ${item.path === '/student/groups' ? 'Grupos' : 'Projetos'}`} onPress={() => router.push(item.title === 'Concluídos' ? '/student/groups?status=completed' : item.path)} style={({ pressed }) => [styles.statAction, pressed && styles.pressed]}>
+          {activity.map((item) => <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => router.push(item.title === 'Concluídos' ? '/student/groups?status=completed' : item.path)} style={({ pressed }) => [styles.statAction, pressed && styles.pressed]}>
             <AppCard style={styles.stat}>
               <StudentIcon name={item.icon} color={colors.accentText} size={18} />
-              <AppText variant="heading" accessibilityLabel="Sem dados disponíveis">—</AppText>
               <AppText variant="caption" tone="secondary" style={styles.center}>{item.title}</AppText>
             </AppCard>
           </Pressable>)}
@@ -93,7 +91,7 @@ const styles = StyleSheet.create({
   gradesSummary: { alignItems: 'flex-end', gap: spacing.xxs },
   stats: { flexDirection: 'row', gap: spacing.xs },
   statAction: { flex: 1, minWidth: 0 },
-  stat: { height: 104, alignItems: 'center', justifyContent: 'center', gap: spacing.xxs, paddingHorizontal: spacing.xxs, paddingVertical: spacing.xs },
+  stat: { minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xxs, paddingVertical: spacing.xs },
   center: { textAlign: 'center' },
   pressed: { opacity: opacity.pressed },
 });

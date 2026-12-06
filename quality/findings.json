@@ -1,0 +1,9 @@
+{
+  "_comment": "Human interpretation printed in the report, next to the numbers. Edit after reading a run; keep each item to one or two sentences.",
+  "coverage": [],
+  "integration": [],
+  "contract": [],
+  "performance": [],
+  "sonar": [],
+  "mutation": []
+}

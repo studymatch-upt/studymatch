@@ -248,3 +248,164 @@ input[aria-invalid='true'] {
     align-items: flex-start;
   }
 }
+
+/* ---------- Sprint 3: generations, explanations, weights ---------- */
+
+:root {
+  --warning: #9a6700;
+  --tag-bg: #eef2fd;
+  --tag-text: #2a3f7a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --warning: #e3b341;
+    --tag-bg: #232a40;
+    --tag-text: #c9d6ff;
+  }
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0 0 0.35rem;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.panel > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.panel[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.student-list {
+  columns: 3 12rem;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.groups-header {
+  margin: 2rem 0 0.25rem;
+}
+
+.history {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.notice {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+}
+
+.warning-text {
+  color: var(--warning);
+}
+
+.score-line {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.group-card .members {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+}
+
+.group-card .members li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.15rem 0;
+}
+
+.tag {
+  font-size: 0.75rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--tag-bg);
+  color: var(--tag-text);
+}
+
+.tag.estimated {
+  background: transparent;
+  color: var(--warning);
+  border: 1px solid currentColor;
+}
+
+.averages {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.average {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.average dt {
+  color: var(--muted);
+}
+
+.average dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.table.compact th,
+.table.compact td {
+  padding: 0.35rem 0.6rem;
+}
+
+.weight-input {
+  width: 6rem;
+}
+
+.important {
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.weights .hint {
+  font-size: 0.85rem;
+}

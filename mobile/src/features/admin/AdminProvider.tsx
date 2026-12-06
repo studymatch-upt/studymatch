@@ -1,3 +1,4 @@
+import { createRolePreview } from '../management/rolePreview';
 import { createContext, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { adminError, listAdminCourseUnits, listAdminStudents, listAdminTeachers } from './adminApi';
 import { createAdminPreview, type AdminResource, type AdminUser, type AdminCourseUnit } from './adminModel';
@@ -11,7 +12,7 @@ export function AdminProvider({ children }: PropsWithChildren) {
   const [mode, setMode] = useState<'api' | 'demo'>('api');
   const [attempt, setAttempt] = useState(0);
   const [resources, setResources] = useState(loading);
-  const [preview, setPreview] = useState<Preview>(() => __DEV__ ? createAdminPreview() : { users: [], units: [], assignments: [] });
+  const [preview, setPreview] = useState<Preview>(() => __DEV__ ? createRolePreview() : { users: [], units: [], assignments: [] });
   const currentPreview = useRef(preview);
   useEffect(() => {
     if (mode !== 'api') return;

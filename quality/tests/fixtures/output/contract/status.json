@@ -1,0 +1,8 @@
+{
+  "stage": "contract",
+  "status": "failed",
+  "exit_code": 1,
+  "reason": "schemathesis found failures",
+  "started_at": "2026-12-06T09:40:00Z",
+  "finished_at": "2026-12-06T09:52:00Z"
+}

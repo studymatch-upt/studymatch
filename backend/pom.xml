@@ -74,6 +74,11 @@
             <artifactId>h2</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+          <groupId>org.springdoc</groupId>
+          <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+          <version>3.2.1</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -86,7 +91,30 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>${jacoco.version}</version>
+                <configuration>
+                  <excludes>
+                    <exclude>**/GroupMatcherApplication.class</exclude>
+                  </excludes>
+                </configuration>
                 <executions>
+                    <execution>
+                      <id>check</id>
+                      <phase>verify</phase>
+                      <goals><goal>check</goal></goals>
+                        <configuration>
+                          <rules>
+                            <rule>
+                              <element>BUNDLE</element>
+                              <limits>
+                                <limit><counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.90</minimum></limit>
+                                <limit><counter>BRANCH</counter><value>COVEREDRATIO</value><minimum>0.80</minimum></limit>
+                                <limit><counter>METHOD</counter><value>COVEREDRATIO</value><minimum>0.95</minimum></limit>
+                                <limit><counter>CLASS</counter><value>COVEREDRATIO</value><minimum>0.95</minimum></limit>
+                            </limits>
+                          </rule>
+                        </rules>
+                      </configuration>
+                    </execution>
                     <execution>
                         <id>prepare-agent</id>
                         <goals>
@@ -101,6 +129,39 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+                    <!-- Mutation testing (PIT). Run: ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage
+                 Scope: the pure domain logic that has plain JUnit tests (no Spring context, no database),
+                 so a run takes minutes, not an hour. Report: target/pit-reports/index.html -->
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>1.30.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>1.2.3</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <targetClasses>
+                        <param>com.qs.groupmatcher.service.grouping.*</param>
+                        <param>com.qs.groupmatcher.service.profile.*</param>
+                        <param>com.qs.groupmatcher.service.ProjectWeights</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>com.qs.groupmatcher.service.grouping.*Test</param>
+                        <param>com.qs.groupmatcher.service.profile.*Test</param>
+                        <param>com.qs.groupmatcher.service.ProjectWeightsTest</param>
+                    </targetTests>
+                    <threads>4</threads>
+                    <timestampedReports>false</timestampedReports>
+                    <outputFormats>
+                        <param>XML</param>
+                        <param>HTML</param>
+                    </outputFormats>
+                </configuration>
             </plugin>
         </plugins>
     </build>
