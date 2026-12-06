@@ -177,3 +177,23 @@ These are the thresholds of our matching rules, and no test checks the exact bou
   - **Incomplete API description (35 + 9):** the OpenAPI document does not declare the 400/404/409/422 responses, or
     limits such as `curricularYear ≥ 1`, so correct rejections count as "undocumented".
 - **Security (ZAP + manual tests S1–S11):** see `docs/sprint3-security.md`.
+
+
+## 11 Quality improvements
+
+Each improvement follows Problem → Evidence → Modification → Verification.
+
+### 11.1 Security headers on every response
+
+| | |
+|---|---|
+| **Problem** | API responses did not send `X-Content-Type-Options`, `Cache-Control` or `X-Frame-Options`. |
+| **Evidence** | OWASP ZAP alert *X-Content-Type-Options Header Missing* (Low) on every endpoint; Postman security test S11 failed (21/24). |
+| **Modification** | New `SecurityHeadersFilter` (`config` package) adds `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` and `X-Frame-Options: DENY` to every response, including errors. |
+| **Verification** | `SecurityHeadersIntegrationTest` (2 tests); Postman 24/24; ZAP re-scan without the alert (0 high, 1 medium, 0 low). Details and screenshots: [sprint3-security.md](sprint3-security.md). |
+
+### 11.2 Identified for the next sprint
+
+- **Duplicated weight validation** (9.3, 9.4): `CompetencyMatchingStrategy` keeps its own copy of the rule in `ProjectWeights`. Planned: the strategy reuses `ProjectWeights.validate`.
+- **Boundary tests** suggested by the surviving mutants (9.5): exact values 0, 1, 25% and 60.
+- **Contract tests**: return `application/problem+json` for errors raised by Spring itself, fix the 500 on a malformed `multipart/form-data` request, and declare the 400/404/409/422 responses in the OpenAPI document.
