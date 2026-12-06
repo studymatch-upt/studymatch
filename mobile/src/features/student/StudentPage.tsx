@@ -6,7 +6,10 @@ import { Screen } from '@/components/Screen';
 import { EntryHeader } from '@/components/EntryHeader';
 import { spacing } from '@/theme/tokens';
 
-export function StudentPage({ title, subtitle, detail = false, compactHeader = false, keyboardAware = false, backTo = '/student', scrollRef, headerAccessory, children }: PropsWithChildren<{ title: string; subtitle?: string; detail?: boolean; compactHeader?: boolean; keyboardAware?: boolean; backTo?: Href; scrollRef?: Ref<ComponentRef<typeof ScrollView>>; headerAccessory?: ReactNode }>) {
+export function StudentPage({ title, subtitle, detail = false, compactHeader = false, keyboardAware = false, backTo = '/student', scrollRef, headerAccessory, footer, children }: PropsWithChildren<{
+  title: string; subtitle?: string; detail?: boolean; compactHeader?: boolean; keyboardAware?: boolean;
+  backTo?: Href; scrollRef?: Ref<ComponentRef<typeof ScrollView>>; headerAccessory?: ReactNode; footer?: ReactNode;
+}>) {
   return (
     <Screen edges={detail ? undefined : ['top', 'left', 'right']}>
       <KeyboardAvoidingView style={styles.fill} enabled={keyboardAware} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -21,6 +24,7 @@ export function StudentPage({ title, subtitle, detail = false, compactHeader = f
           </View>
           {children}
         </ScrollView>
+        {footer && <View style={styles.footer}>{footer}</View>}
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -38,4 +42,5 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, gap: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.xl },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   header: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  footer: { paddingTop: spacing.xs, paddingBottom: spacing.sm },
 });

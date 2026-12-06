@@ -9,6 +9,9 @@ import { AppSelect } from '@/components/AppSelect';
 import { AppText } from '@/components/AppText';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
+import { formatGrade, histories } from '@/features/student/academicGrades';
+import { competencies } from '@/features/student/questionnaire';
+import { getStudentEnrollments } from '@/features/student/studentApi';
 import { useTheme } from '@/theme/ThemeProvider';
 import { adminError, readStudentSpecialty } from './adminApi';
 import { principalSpecialty, roleLabels, searchUsers, type AdminRole, type AdminResource, type AdminUser } from './adminModel';
@@ -47,11 +50,11 @@ export function AdminUsers() {
   const users = searchUsers(resource.items, role, query);
   return <AdminPage title="Utilizadores">
     <AppSelect label="Perfil" value={role} options={Object.entries(roleLabels).map(([value, label]) => ({ value, label }))} onChange={(value) => { router.setParams({ role: undefined }); setChosenRole(value as AdminRole); setQuery(''); }} />
-    <AppInput label="Pesquisar por nome ou email" value={query} onChangeText={setQuery} autoCorrect={false} />
+    <AppInput label={role === 'STUDENT' ? 'Pesquisar por nome, email ou número' : 'Pesquisar por nome ou email'} value={query} onChangeText={setQuery} autoCorrect={false} />
     {role === 'TEACHER' ? <TeacherList query={query} /> : (
       <ResourceState resource={resource} empty="Sem utilizadores">
         {users.length ? users.map((user) => (
-          <AdminListRow key={user.id} name={user.name} subtitle={user.email}
+          <AdminListRow key={user.id} name={user.name} subtitle={user.studentNumber ? `${user.studentNumber} · ${user.email}` : user.email}
             onPress={() => router.push({ pathname: '/admin/user/[id]', params: { id: user.id, role: user.role } })} />
         )) : <EmptyState title="Sem resultados" description="Experimenta outro nome ou email." />}
       </ResourceState>
@@ -71,16 +74,63 @@ export function AdminUserDetail() {
   return <AdminPage title={user?.name ?? 'Perfil'} backTo="/admin/users">{!user ? resource.status === 'loading' ? <LoadingState /> : resource.status === 'error' ? <ResourceState resource={resource} /> : <EmptyState title="Utilizador indisponível" description="Atualiza a lista e volta a escolher um perfil." /> : <><AppCard style={ui.stack}><AdminAvatar name={user.name} /><AppText variant="heading">{user.name}</AppText><AppText selectable>{user.email}</AppText><AppText tone="secondary">{roleLabels[user.role]}</AppText>{user.studentNumber && <AppText>N.º {user.studentNumber}</AppText>}{user.curricularYear && <AppText>{user.curricularYear}.º ano</AppText>}</AppCard>{user.role === 'STUDENT' && <StudentSpecialty key={`${mode}-${user.id}`} id={user.id} demo={mode === 'demo'} />}<AdminNotice message="Alterações de perfil, desativação e eliminação de contas ainda não estão disponíveis." /></>}</AdminPage>;
 }
 function StudentSpecialty({ id, demo }: { id: string; demo: boolean }) {
-  const [result, setResult] = useState<ReturnType<typeof principalSpecialty>>(null);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof readStudentSpecialty>> | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (demo) return;
     let active = true;
-    readStudentSpecialty(id).then(({ scores, unknown }) => { if (active) { setResult(principalSpecialty(scores, unknown)); setStatus('ready'); } }).catch((cause) => { if (active) { setError(adminError(cause)); setStatus('error'); } });
+    readStudentSpecialty(id).then((profile) => { if (active) { setResult(profile); setStatus('ready'); } }).catch((cause) => { if (active) { setError(adminError(cause)); setStatus('error'); } });
     return () => { active = false; };
   }, [demo, id, retry]);
   if (demo) return <AppCard><AppText tone="secondary">Este aluno demonstrativo não tem pontuações oficiais. Especialidade ainda não identificada.</AppText></AppCard>;
-  return <AppCard style={ui.stack}><AppText variant="label">Especialidade principal</AppText>{status === 'loading' ? <LoadingState /> : status === 'error' ? <><AdminNotice message={error} /><AppButton title="Tentar novamente" variant="outline" size="sm" onPress={() => { setStatus('loading'); setRetry(retry + 1); }} /></> : <><AppText tone="accent">{result?.label ?? 'Ainda sem pontuações suficientes'}</AppText>{result?.complementary && <AppText variant="caption" tone="secondary">Complementar · {result.complementary}</AppText>}{result?.tied && <AppText variant="caption" tone="secondary">Pontuações empatadas; a ordem das seis competências desempata a apresentação, sem indicar superioridade.</AppText>}</>}</AppCard>;
+  const specialty = result && principalSpecialty(result.scores, result.unknown);
+  return <>
+    <AppCard style={ui.stack}>
+      <AppText variant="label">Perfil de competências</AppText>
+      {status === 'loading' && <LoadingState />}
+      {status === 'error' && <><AdminNotice message={error} /><AppButton title="Atualizar perfil" variant="outline" size="sm"
+        onPress={() => { setStatus('loading'); setRetry((value) => value + 1); }} /></>}
+      {result && <>
+        <AppText tone="accent">{specialty?.label ?? 'Ainda sem pontuações suficientes'}</AppText>
+        {specialty?.complementary && <AppText variant="caption" tone="secondary">Complementar · {specialty.complementary}</AppText>}
+        {competencies.map(({ key, title }) => {
+          const value = result.scores[key];
+          return <View style={ui.spread} key={key}>
+            <AppText variant="caption" style={ui.flex}>{title}</AppText>
+            <AppText variant="caption" tone="secondary">{value === undefined || result.unknown.includes(key) ? 'Sem dados' : `${formatGrade(value)} / 100`}</AppText>
+          </View>;
+        })}
+      </>}
+    </AppCard>
+    <StudentAcademicHistory id={id} />
+  </>;
+}
+
+function StudentAcademicHistory({ id }: { id: string }) {
+  const [courses, setCourses] = useState<ReturnType<typeof histories> | null>(null);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    void getStudentEnrollments(Number(id)).then((enrollments) => {
+      if (active) setCourses(histories(enrollments, []));
+    }).catch((cause) => { if (active) setError(adminError(cause)); });
+    return () => { active = false; };
+  }, [id, retry]);
+
+  return <AppCard style={ui.stack}>
+    <AppText variant="label">Histórico académico</AppText>
+    {!courses && !error && <LoadingState />}
+    {!!error && <><AdminNotice message={error} /><AppButton title="Atualizar histórico" variant="outline" size="sm"
+      onPress={() => { setError(''); setRetry((value) => value + 1); }} /></>}
+    {courses?.length === 0 && <AppText tone="secondary">Sem registos académicos.</AppText>}
+    {courses?.map((course) => <View key={course.code} style={ui.copy}>
+      <AppText variant="label">{course.name}</AppText>
+      {course.attempts.map(({ id, academicYearLabel, attempt, grade }) => <AppText key={id} variant="caption" tone="secondary">
+        {academicYearLabel} · {attempt}.ª tentativa · {grade === null ? 'Sem nota' : `${formatGrade(grade)} / 20`}
+      </AppText>)}
+    </View>)}
+  </AppCard>;
 }

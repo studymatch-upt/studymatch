@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addStudentGrade, getCourseUnits, getDemoStudentByEmail, getDemoStudents, getOfficialStudentData } from './studentApi.ts';
+import { addStudentGrade, getCourseUnits, getDemoStudents, getOfficialStudentData } from './studentApi.ts';
 
 const previousUrl = process.env.EXPO_PUBLIC_STUDYMATCH_API_URL;
 const previousFetch = globalThis.fetch;
@@ -15,6 +15,8 @@ test('discovers real IDs and loads the four read-only resources for the selected
       '/api/students': [
         { id: 71, name: 'Carla Mendes', email: 'carla@school.test', studentNumber: null, curricularYear: null },
         { id: 92, name: 'Diogo Ferreira', email: 'diogo@school.test', studentNumber: null, curricularYear: null },
+        { id: 143, name: 'Eva Teste', email: 'aluna@demo.studymatch.test', studentNumber: 'S3143', curricularYear: 3 },
+        { id: 78, name: 'Conta real', email: 'aluno@example.pt', studentNumber: '78', curricularYear: 3 },
       ],
       '/api/students/71': { id: 71, name: 'Carla Mendes', email: 'carla@school.test', studentNumber: null, curricularYear: null },
       '/api/students/71/questionnaire': { answers: { PROGRAMMING: 4 } },
@@ -26,8 +28,7 @@ test('discovers real IDs and loads the four read-only resources for the selected
   };
   try {
     const students = await getDemoStudents();
-    assert.deepEqual(students.map(({ id }) => id), [71, 92]);
-    assert.equal((await getDemoStudentByEmail('diogo@school.test')).id, 92);
+    assert.deepEqual(students.map(({ id }) => id), [71, 92, 143]);
     const data = await getOfficialStudentData(students[0].id);
     assert.equal(data.student.name, 'Carla Mendes');
     assert.equal(data.student.studentNumber, null);
@@ -35,7 +36,7 @@ test('discovers real IDs and loads the four read-only resources for the selected
     assert.equal(data.enrollments[0].grade, 14);
     assert.equal(data.profile.scores.PROGRAMMING, 82);
     assert.equal(data.profile.questionnaireWeight, 0.7);
-    assert.deepEqual(calls.map(({ path }) => path), ['/api/students', '/api/students', '/api/students/71', '/api/students/71/questionnaire', '/api/students/71/enrollments', '/api/students/71/profile']);
+    assert.deepEqual(calls.map(({ path }) => path), ['/api/students', '/api/students/71', '/api/students/71/questionnaire', '/api/students/71/enrollments', '/api/students/71/profile']);
     assert.ok(calls.every(({ method }) => method === 'GET'));
   } finally {
     globalThis.fetch = previousFetch;

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  generateGroups, generationError, listGenerations, parseWeightDraft, readGeneration, readOfficialProject,
+  createOfficialProject, generateGroups, generationError, listGenerations, parseWeightDraft, readGeneration, readOfficialProject,
   saveProjectWeights, toWeightDraft,
 } from './projectApi.ts';
 import { deriveSpecialty } from '../student/specialty.ts';
+import { matchingCluster, matchingOrbit } from './matchingVisual.ts';
+import { syncPresentationDay } from './sprintModel.ts';
 
 const teacher = { id: 8, name: 'Professor de teste', email: 'professor@example.test', role: 'TEACHER' };
 const student = { id: 14, name: 'Aluno de teste', email: 'aluno@example.test', role: 'STUDENT' };
@@ -104,4 +106,33 @@ test('reset sends null and the app can distinguish a rejected generation', async
     assert.deepEqual(calls[0], ['/api/projects/26/weights', 'PUT', { competencyWeights: null }]);
     await assert.rejects(() => generateGroups('26'), (error) => /servidor recusou/.test(generationError(error)));
   });
+});
+
+test('creates a project with the selected roster and weights, without a generation or manual group size request', async () => {
+  await usingApi(() => project, async (calls) => {
+    const created = await createOfficialProject({
+      name: project.name, description: '', teacherId: '8', studentIds: ['14'], competencyWeights: null,
+    });
+    assert.equal(created.id, '26');
+    assert.deepEqual(created.groups, []);
+    assert.deepEqual(calls, [
+      ['/api/projects', 'POST', { name: project.name, description: '', teacherId: 8, studentIds: [14], competencyWeights: null }],
+    ]);
+  });
+});
+
+test('pending dots are bounded and real group diagrams use exactly one dot per returned member', () => {
+  assert.equal(matchingOrbit(23).length, 23);
+  assert.equal(matchingOrbit(200).length, 36);
+  assert.deepEqual(matchingOrbit(0), []);
+  assert.equal(matchingCluster(4).length, 4);
+  assert.equal(matchingCluster(5).length, 5);
+  assert.deepEqual(matchingCluster(1).map(({ x, y }) => Math.hypot(x, y)), [0]);
+});
+
+test('the preview can share the delivery day while preserving the presentation time', () => {
+  const delivery = new Date(2026, 11, 12, 14, 30);
+  const presentation = new Date(2026, 11, 14, 16, 45);
+  assert.equal(syncPresentationDay(delivery.toISOString(), presentation.toISOString()), new Date(2026, 11, 12, 16, 45).toISOString());
+  assert.equal(syncPresentationDay(delivery.toISOString(), ''), '');
 });

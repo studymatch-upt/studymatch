@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Alert, Keyboard, View, type ScrollView } from 'react-native';
+import { Alert, Keyboard, Pressable, View, type ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppBadge } from '@/components/AppBadge';
 import { AppButton } from '@/components/AppButton';
@@ -18,7 +18,7 @@ import { useManagement } from './ManagementProvider';
 import { Avatar, Feedback, ManagementPage, Metric, newId, Section, ui, useFeedback, WeightEditor } from './ManagementUI';
 import { makeWeights, validateWeights } from './model';
 import { useTeacherProjects, useTeacherUnits } from './teacherCatalog';
-import { agendaGroups, evaluationDraft, gradesFromDraft, previewProposal, projectEvents, projectStageLabels, registrationLabels, reviewRequest, validateEvaluation, validateProposal, validateProjectDetails, validateProjectSchedule, validateSprintProject, type SprintProject } from './sprintModel';
+import { agendaGroups, evaluationDraft, gradesFromDraft, previewProposal, projectEvents, projectStageLabels, registrationLabels, reviewRequest, syncPresentationDay, validateEvaluation, validateProposal, validateProjectDetails, validateProjectSchedule, validateSprintProject, type SprintProject } from './sprintModel';
 
 const formatAt = (value: string) => new Date(value).toLocaleString('pt-PT', { dateStyle: 'medium', timeStyle: 'short' });
 const effectiveRegistration = (project: SprintProject, now: number) => project.registration === 'open' && Date.parse(project.registrationDeadline) <= now ? 'closed' : project.registration;
@@ -64,7 +64,7 @@ export function TeacherHome() {
   const router = useRouter();
   return <ManagementPage title="Olá, Professor">
     <View style={ui.wrap}><Metric value={__DEV__ ? data.users.filter((user) => user.role === 'aluno' && user.unitIds.some((id) => units.some((unit) => unit.id === id))).length : null} label="Alunos associados" /><Metric value={__DEV__ ? projects.filter((project) => project.stage !== 'completed' && project.stage !== 'draft').length : null} label="Projetos ativos" /><Metric value={__DEV__ ? requests.filter((request) => request.status === 'pending' && projects.some(({ id }) => id === request.projectId)).length : null} label="Pedidos pendentes" /></View>
-    <AppCard style={ui.stack}><AppText variant="heading">Ações rápidas</AppText><AppButton title="Criar projeto" disabled={!__DEV__} onPress={() => router.push('/teacher/project/new')} /><AppButton title="Ver pedidos" variant="secondary" onPress={() => router.push('/teacher/requests')} /><AppButton title="Consultar alunos" variant="outline" size="sm" onPress={() => router.push('/teacher/students')} /></AppCard>
+    <AppCard style={ui.stack}><AppText variant="heading">Ações rápidas</AppText><AppButton title="Projetos do servidor" onPress={() => router.push('/official-projects')} /><AppButton title="Criar rascunho · demo" variant="outline" onPress={() => router.push('/teacher/project/new')} /><AppButton title="Ver pedidos" variant="secondary" onPress={() => router.push('/teacher/requests')} /><AppButton title="Consultar alunos" variant="outline" size="sm" onPress={() => router.push('/teacher/students')} /></AppCard>
     <Section title="Próximas entregas e apresentações"><AgendaCards limit={3} /><AppButton title="Ver agenda" variant="outline" onPress={() => router.push('/teacher/agenda')} /></Section>
   </ManagementPage>;
 }
@@ -75,7 +75,7 @@ export function TeacherProjects() {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const list = projects.filter((project) => (filter === 'all' || (filter === 'open' || filter === 'closed' ? effectiveRegistration(project, now) === filter : project.stage === filter)) && project.name.toLocaleLowerCase('pt').includes(query.trim().toLocaleLowerCase('pt')));
-  return <ManagementPage title="Projetos" subtitle="Das inscrições à avaliação final."><AppButton title="Projetos do servidor" variant="secondary" onPress={() => router.push('/official-projects')} /><AppButton title="Criar projeto" disabled={!__DEV__} onPress={() => router.push('/teacher/project/new')} /><AppInput label="Pesquisar projetos" value={query} onChangeText={setQuery} placeholder="Nome do projeto" />
+  return <ManagementPage title="Projetos" subtitle="Inscrições e avaliação · demonstração"><AppButton title="Projetos do servidor" onPress={() => router.push('/official-projects')} /><AppButton title="Criar rascunho · demo" variant="outline" onPress={() => router.push('/teacher/project/new')} /><AppInput label="Pesquisar projetos" value={query} onChangeText={setQuery} placeholder="Nome do projeto" />
     <AppSelect label="Filtrar por estado" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'Todos' }, { value: 'draft', label: 'Rascunhos' }, { value: 'open', label: 'Inscrições abertas' }, { value: 'closed', label: 'Inscrições encerradas' }, { value: 'review', label: 'Grupos em revisão' }, { value: 'published', label: 'Grupos publicados' }, { value: 'completed', label: 'Concluídos' }]} />
     {list.length ? list.map((project) => <ProjectCard key={project.id} project={project} />) : <EmptyState title="Sem projetos nesta lista" description="Escolhe outro filtro ou cria um projeto demonstrativo." />}
   </ManagementPage>;
@@ -85,9 +85,9 @@ export function CreateProject() {
   const { projects } = useTeacherProjects();
   const initial = projects.find(({ id }) => id === editId);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  return <ManagementPage scrollRef={scrollRef} title={editId ? 'Editar projeto' : 'Novo projeto'} subtitle="Contexto, datas e competências prioritárias." backTo="/teacher/projects">{__DEV__ && (!editId || initial?.stage === 'draft') ? <ProjectForm key={editId ?? 'new'} initial={initial} scrollToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: false })} /> : <EmptyState title="Edição indisponível" description="Só os rascunhos demonstrativos podem ser editados. A edição real depende da API." />}</ManagementPage>;
+  return <ManagementPage scrollRef={scrollRef} title={editId ? 'Editar rascunho' : 'Novo rascunho'} subtitle="Modo de demonstração" backTo="/teacher/projects">{__DEV__ && (!editId || initial?.stage === 'draft') ? <ProjectForm key={editId ?? 'new'} initial={initial} scrollToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: false })} /> : <EmptyState title="Edição indisponível" description="Só os rascunhos demonstrativos podem ser editados. A edição real depende da API." />}</ManagementPage>;
 }
-const projectSteps = ['Dados gerais', 'Participantes e datas', 'Competências prioritárias', 'Revisão final'];
+const projectSteps = ['Dados gerais', 'Prazos', 'Detalhes adicionais', 'Revisão antes de criar'];
 
 function ProjectForm({ initial, scrollToTop }: { initial?: SprintProject; scrollToTop: () => void }) {
   const { session: owner } = useManagement();
@@ -98,17 +98,19 @@ function ProjectForm({ initial, scrollToTop }: { initial?: SprintProject; scroll
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<SprintProject>(() => initial ?? {
     id: newId('preview-project'), name: '', description: '', unitId: '',
-    capacity: 24, groupSize: 4, registrationDeadline: '', deliveryAt: '',
+    capacity: 24, groupSize: 5, registrationDeadline: '', deliveryAt: '',
     presentationAt: '', location: '', weights: makeWeights([0, 0, 0, 0, 0, 0]),
     stage: 'draft', registration: 'unpublished', approvedIds: [], proposal: [],
   });
   const [capacity, setCapacity] = useState(String(form.capacity));
-  const [size, setSize] = useState(String(form.groupSize));
+  const [sameDay, setSameDay] = useState(() => !!initial?.deliveryAt && !!initial?.presentationAt
+    && new Date(initial.deliveryAt).toDateString() === new Date(initial.presentationAt).toDateString());
+  const { colors } = useTheme();
   const { error, run } = useFeedback();
   const patch = (change: Partial<SprintProject>) => setForm((current) => ({ ...current, ...change }));
   const project = {
     ...form, teacherId: owner?.id, name: form.name.trim(), description: form.description.trim(),
-    location: form.location.trim(), capacity: Number(capacity), groupSize: Number(size),
+    location: form.location.trim(), capacity: Number(capacity),
   };
 
   function next() {
@@ -147,22 +149,34 @@ function ProjectForm({ initial, scrollToTop }: { initial?: SprintProject; scroll
         {units.length ? <AppSelect label="Cadeira" value={form.unitId} options={units.map((unit) => ({ value: unit.id, label: unit.name }))} onChange={(unitId) => patch({ unitId })} />
           : <Feedback message="Associa uma cadeira a este professor no Administrador para criar um projeto de exemplo." />}
         <AppInput label="Descrição" value={form.description} onChangeText={(description) => patch({ description })} multiline maxLength={2000} style={{ minHeight: 80, textAlignVertical: 'top' }} />
+        <AppInput label="Limite de participantes" value={capacity} onChangeText={(text) => { if (/^\d*$/.test(text)) setCapacity(text); }} keyboardType="number-pad" maxLength={4} />
       </>}
       {step === 1 && <>
-        <AppInput label="Limite de participantes" value={capacity} onChangeText={(text) => { if (/^\d*$/.test(text)) setCapacity(text); }} keyboardType="number-pad" maxLength={4} />
-        <AppInput label="Máximo de alunos por grupo" value={size} onChangeText={(text) => { if (/^\d*$/.test(text)) setSize(text); }} keyboardType="number-pad" maxLength={3} />
         <DateTimeField label="Data-limite de inscrição" value={form.registrationDeadline} onChange={(registrationDeadline) => patch({ registrationDeadline })} />
-        <DateTimeField label="Entrega do trabalho" value={form.deliveryAt} onChange={(deliveryAt) => patch({ deliveryAt })} />
-        <DateTimeField label="Apresentação" value={form.presentationAt} onChange={(presentationAt) => patch({ presentationAt })} />
-        <AppInput label="Sala ou local (opcional)" value={form.location} maxLength={120} onChangeText={(location) => patch({ location })} />
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: sameDay }}
+          style={{ minHeight: 48, justifyContent: 'center' }}
+          onPress={() => {
+            if (!sameDay) patch({ presentationAt: syncPresentationDay(form.deliveryAt, form.presentationAt) });
+            setSameDay(!sameDay);
+          }}>
+          <AppText style={{ color: colors.accentText }}>{sameDay ? '☑' : '☐'}  Entrega e apresentação no mesmo dia</AppText>
+        </Pressable>
+        <DateTimeField label="Entrega do trabalho" value={form.deliveryAt} onChange={(deliveryAt) => patch({
+          deliveryAt, presentationAt: sameDay ? syncPresentationDay(deliveryAt, form.presentationAt) : form.presentationAt,
+        })} />
+        {(!sameDay || form.deliveryAt) && <DateTimeField label="Apresentação" value={form.presentationAt}
+          fixedDay={sameDay ? form.deliveryAt : undefined} onChange={(presentationAt) => patch({ presentationAt })} />}
       </>}
-      {step === 2 && <AppCard><WeightEditor value={form.weights} onChange={(weights) => patch({ weights })} /></AppCard>}
+      {step === 2 && <>
+        <AppInput label="Sala ou local (opcional)" value={form.location} maxLength={120} onChangeText={(location) => patch({ location })} />
+        <AppCard><WeightEditor value={form.weights} onChange={(weights) => patch({ weights })} /></AppCard>
+      </>}
       {step === 3 && <>
         <AppCard style={ui.stackSmall}>
           <AppText variant="heading">{project.name}</AppText>
           <AppText tone="secondary">{units.find(({ id }) => id === project.unitId)?.name}</AppText>
           <AppText>{project.description}</AppText>
-          <AppText>{project.capacity} lugares · máximo de {project.groupSize} por grupo</AppText>
+          <AppText>{project.capacity} lugares</AppText>
           <ProjectDates project={project} />
         </AppCard>
         <AppCard><WeightEditor value={project.weights} /></AppCard>
