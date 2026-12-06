@@ -13,14 +13,14 @@ Forming good groups by hand is slow and rarely fair. StudyMatch has to answer tw
 1. **Who is each student?** — build a profile of competencies, even for students with no history yet (**cold start**).
 2. **How do we combine students?** — use those profiles to form balanced groups for a specific activity (**matching**).
 
-Sprint 2 answers the first question. Matching is the goal of the next sprints.
+Sprint 2 introduced competency profiles. Sprint 3 uses those profiles for project matching and stores each generation.
 
 ## 2. Users
 
 | Role | What they do |
 |---|---|
 | **Student** | Answers the onboarding questionnaire, records academic history, views their competency profile and their groups. |
-| **Teacher** | Creates projects (grouping contexts) for their course units, sets group size and competency weights, generates and adjusts groups. |
+| **Teacher** | Creates projects, selects students, sets competency weights, and generates and reviews groups. |
 | **Admin** | Manages users and roles, course units, the competency catalogue and the weight of each course unit in each competency. |
 
 ## 3. Business logic
@@ -70,22 +70,20 @@ Score(c) = α × Q(c) + (1 − α) × G(c)          α = max(0.2, 1 − 0.1 × e
 
 Details and a worked example: [docs/sprint2-design-decisions.md](docs/sprint2-design-decisions.md).
 
-### 3.5 Matching — forming balanced groups (planned)
+### 3.5 Matching — forming balanced groups
 
-The teacher creates a **project** with a group size and the **weight of each competency** for that activity (e.g. a database project: 50% Databases, 30% Programming, 20% Communication).
+The teacher creates a **project** with selected students and the **weight of each competency** for that activity (e.g. 50% Databases, 30% Programming and 20% Communication). The teacher then explicitly requests a generation.
 
-1. **Weighted score** for each student: `S = Σ weight(c) × Score(c)`.
-2. **Snake distribution:** students sorted by S are dealt 1-2-3, 3-2-1, 1-2-3… so strong and weaker students are spread evenly.
-3. **Coverage:** every group should have someone strong (≥ 60) in each important competency (weight ≥ 25%); otherwise students with similar S are swapped between groups.
-4. **Teacher review:** the teacher sees the proposal, adjusts it and publishes it.
-
-The group size is a **maximum** and sizes differ by at most one (10 students, size 3 → 3/3/2/2). Sprint 1 already forms groups with balanced sizes (round-robin), the base for the snake distribution.
+1. **Weighted score** for each student: `S = Σ (weight(c) × Score(c)) / Σ weight(c)`. An unknown competency is treated as 50 for matching.
+2. **Group sizes:** the planner assigns every selected student to a group of 4 or 5. For example, 23 students form groups of 5, 5, 5, 4 and 4.
+3. **Snake distribution:** students sorted by S are assigned in alternating directions across the groups, respecting their capacities.
+4. **Coverage and explanation:** the strategy flags competencies carrying at least 25% of the total weight when no group member reaches 60. The API saves those gaps with the other explanations for the generation.
 
 ### 3.6 Additional features
 
 - **Visual competency profile** *(done in Sprint 2)* — radar chart and bars of the six competencies.
 - **Profile origin indicator** *(done in Sprint 2, team-defined feature)* — shows how much of the profile comes from the questionnaire and how much from grades (α and 1 − α).
-- **Match explanation** *(planned)* — "Why this group?": each student sees what they bring to the group.
+- **Match explanation** *(available in the Sprint 3 API)* — group averages, relative scores, competency gaps and each member’s strongest relevant competency.
 - **AI weight recommendation** *(planned)* — the teacher describes the activity and gets suggested competency weights, always confirmed by the teacher.
 - **Availability and peer evaluation** *(planned)*.
 
@@ -98,7 +96,7 @@ The group size is a **maximum** and sizes differ by at most one (10 students, si
 | Mobile app | **React Native + Expo** (TypeScript), Expo Router |
 | Web prototype (Sprint 1) | React + Vite (`frontend/`) |
 | Backend | Java 21 + Spring Boot 4 (REST API, Spring Data JPA, Bean Validation) |
-| Database | MySQL 8.4 (Docker Compose) · Flyway for the Sprint 1 schema and demo users |
+| Database | MySQL 8.4 (Docker Compose) · Flyway for the initial schema, demo users, project weights and generations |
 | Build | Maven with Maven Wrapper (`mvnw`), npm |
 | Tests and quality | JUnit 5, AssertJ, Mockito, Spring Boot Test (MockMvc), H2 in MySQL mode, JaCoCo · Node test runner, TypeScript, ESLint |
 
@@ -108,9 +106,9 @@ Why these choices:
 - **Expo** — students use the app mostly on their phone; one code base for Android and iOS, tested on a real device with Expo Go / a development build.
 - **MySQL** — the domain is relational (students, course units, enrollments, answers); the team already knows it.
 - **Maven Wrapper** — everyone builds with the same Maven version (`./mvnw`), without installing Maven.
-- **Business logic in plain Java** (`ProfileCalculator`, `GroupFormationStrategy`) — unit-tested without database or web layer.
+- **Business logic in plain Java** (`ProfileCalculator`, `CompetencyMatchingStrategy`) — unit-tested without database or web layer.
 
-## 5. Current status (Sprint 2)
+## 5. Sprint 2 status at delivery
 
 | Done | Next |
 |---|---|
@@ -145,7 +143,7 @@ npm start
 
 To use the app on a phone with the real backend, set `EXPO_PUBLIC_STUDYMATCH_API_URL` to the laptop address on the same network (e.g. `http://192.168.1.20:8080`, **not** `localhost`). See [mobile/README.md](mobile/README.md).
 
-On first start, Flyway creates the Sprint 1 schema and seeds two teachers and twelve students; Hibernate creates the Sprint 2 tables; the demo seeder adds the course units and the data of Carla and Diogo. The connection can be overridden with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`.
+On first start, Flyway creates the initial tables, project weights and generations. The development configuration loads two teachers and twelve students, and Hibernate creates the academic tables. The academic demo seed adds the course units and the data of Carla and Diogo. For the 23-student showcase, see the [Sprint 3 demo walkthrough](docs/sprint3-generations-api.md). Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` to override the connection.
 
 ## 7. Tests and quality checks
 
@@ -190,8 +188,30 @@ mobile/src
 | PUT · DELETE | `/api/students/{id}/enrollments/{enrollmentId}` | Correct a grade · remove it |
 | PUT · GET | `/api/students/{id}/questionnaire` | Replace · read the questionnaire answers (1–5 per competency) |
 | GET | `/api/students/{id}/profile` | Competency profile, questionnaire and academic weights |
-| POST · GET | `/api/projects` | Create a project and form groups · teacher's projects (Sprint 1) |
-| GET | `/api/projects/{id}` | Project with groups and members (Sprint 1) |
+| POST · GET | `/api/projects` | Create a project and store its selected students · list projects by `teacherId` |
+| GET | `/api/projects/{id}` | Project, selected students, weights and groups from its latest generation |
+| PUT | `/api/projects/{id}/weights` | Replace project competency weights |
+| POST | `/api/projects/{id}/generations` | Run matching and create a generation (201, `Location` header) |
+| GET | `/api/projects/{id}/generations` | List generations with creation times and group counts, newest first |
+| GET | `/api/projects/{id}/generations/{generationId}` | Read saved groups, members and explanations |
+
+Project creation and weight replacement accept
+`"competencyWeights": {"DATABASES": 0.5, "PROGRAMMING": 0.3, "COMMUNICATION": 0.2}`.
+Omission or `null` selects equal weights. A supplied object must have at least one positive
+weight and contain only official competency keys and finite values between 0 and 1.
+The sum need not be 1. Unlisted dimensions have no weight in a custom configuration.
+An invalid value returns 400 or 422. Project detail returns the effective weights.
+
+Project creation leaves `groups` empty. Each generation uses the selected `studentIds`, their current official
+profiles and the current project weights. Groups have 4 or 5 members. The optional `groupSize` field remains
+in the project contract for older clients. Group sizes are determined by the planner. A roster that cannot
+be split into groups of 4 or 5 returns 422. Unknown projects, generations and generations from a different
+project return 404. Generated groups and explanations are saved together and remain available after later runs.
+
+The `explanation` object includes competency averages, the weighted group score, the mean of the groups'
+scores, the signed difference, members' strongest relevant competencies, important gaps and members with no
+profile data. Scores use 0–100. The legacy groups backfilled by Flyway have `explanation: null`.
+See the [mobile API contract and demo walkthrough](docs/sprint3-generations-api.md).
 
 `GET /api/students/{id}/profile` response:
 
@@ -212,8 +232,8 @@ Errors are `application/problem+json`: 400 (validation, with `fieldErrors`), 404
 
 - **The profile calculation is pure Java** (`ProfileCalculator`): no database and no web layer, so every rule is unit-tested in isolation.
 - **The profile is calculated on request, not stored** — it can never be out of date.
-- **Matching criteria plug in via `GroupFormationStrategy`.** The weighted matching becomes a new implementation; `ProjectService` does not change.
-- **Schema:** tables are created by Hibernate (`ddl-auto: update`) from the entities. Sprint 1 tables still come from Flyway; next sprint Flyway is removed and the demo users move to the Java seeder, so Hibernate becomes the only mechanism.
+- **Group generation uses `CompetencyMatchingStrategy` and `GroupExplainer`.** The generation service reads the official profiles, then persists the results of both.
+- **Schema:** Flyway owns the Sprint 1 tables and the Sprint 3 project weights and generations. Hibernate (`ddl-auto: update`) continues to create the Sprint 2 academic tables.
 - **No authentication yet** (agreed with the teacher). The app enters through a development panel with the demo students; login comes with Spring Security in a later sprint.
 
 More: [docs/sprint2-design-decisions.md](docs/sprint2-design-decisions.md).
