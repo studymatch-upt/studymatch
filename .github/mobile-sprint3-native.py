@@ -33,7 +33,8 @@ def locate(label, scroll=False):
     last = []
     for i in range(16 if scroll else 10):
         last = layout()
-        for node in last:
+        candidates = sorted(last, key=lambda node: (node.get('content-desc') != label, node.get('clickable') != 'true'))
+        for node in candidates:
             if label not in (node.get('text'), node.get('content-desc')):
                 continue
             area = bounds(node)
