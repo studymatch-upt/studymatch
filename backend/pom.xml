@@ -130,6 +130,39 @@
                     </execution>
                 </executions>
             </plugin>
+                    <!-- Mutation testing (PIT). Run: ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage
+                 Scope: the pure domain logic that has plain JUnit tests (no Spring context, no database),
+                 so a run takes minutes, not an hour. Report: target/pit-reports/index.html -->
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>1.30.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>1.2.3</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <targetClasses>
+                        <param>com.qs.groupmatcher.service.grouping.*</param>
+                        <param>com.qs.groupmatcher.service.profile.*</param>
+                        <param>com.qs.groupmatcher.service.ProjectWeights</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>com.qs.groupmatcher.service.grouping.*Test</param>
+                        <param>com.qs.groupmatcher.service.profile.*Test</param>
+                        <param>com.qs.groupmatcher.service.ProjectWeightsTest</param>
+                    </targetTests>
+                    <threads>4</threads>
+                    <timestampedReports>false</timestampedReports>
+                    <outputFormats>
+                        <param>XML</param>
+                        <param>HTML</param>
+                    </outputFormats>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

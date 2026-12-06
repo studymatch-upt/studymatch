@@ -1,0 +1,1101 @@
+{
+  "info": {
+    "_postman_id": "db512ae2-6608-51f4-88ef-8fd2268b3ba6",
+    "name": "StudyMatch · Integration (Sprint 3 §7)",
+    "description": "Integration tests for the StudyMatch API: HTTP request → controller → service → repository → MySQL → HTTP response.\n\nRun against a backend with the demo seed (default `db/seed` in `spring.flyway.locations`). Every run creates its own data with a unique tag, so it can be repeated on the same database.\n\nRun the whole collection in order (Collection Runner or `npx newman run`), because later requests use identifiers saved by earlier ones.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 · Setup",
+      "description": "Finds the seeded teacher and students (db/seed/V100__seed_demo_users.sql) and creates a unique tag for this run so the collection can be run many times against the same database.",
+      "item": [
+        {
+          "name": "Find the seeded teacher",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users?role=TEACHER",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "TEACHER"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A unique tag per run: emails, student numbers and course-unit codes must be unique in the database.",
+                  "pm.collectionVariables.set('run', Date.now().toString(36).toUpperCase());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const teachers = pm.response.json();",
+                  "pm.test('Every user returned is a teacher', () => {",
+                  "    pm.expect(teachers).to.be.an('array').that.is.not.empty;",
+                  "    teachers.forEach(t => pm.expect(t.role).to.eql('TEACHER'));",
+                  "});",
+                  "const ana = teachers.find(t => t.email === 'ana.teacher@school.test');",
+                  "pm.test('Seeded teacher Ana exists', () => pm.expect(ana, 'run the backend with db/seed in flyway.locations').to.exist);",
+                  "pm.collectionVariables.set('teacherId', ana.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find the seeded students",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users?role=STUDENT",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "STUDENT"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const seeded = [\"carla@school.test\", \"diogo@school.test\", \"eva@school.test\", \"filipe@school.test\", \"gabriela@school.test\", \"hugo@school.test\", \"ines@school.test\", \"joao@school.test\", \"leonor@school.test\", \"miguel@school.test\", \"nuno@school.test\", \"rita@school.test\"];",
+                  "const users = pm.response.json();",
+                  "const ids = seeded.map(email => (users.find(u => u.email === email) || {}).id).filter(Boolean);",
+                  "pm.test('All 12 seeded students are present', () => pm.expect(ids).to.have.lengthOf(12));",
+                  "pm.test('Every user returned is a student', () => users.forEach(u => pm.expect(u.role).to.eql('STUDENT')));",
+                  "pm.collectionVariables.set('seededStudentIds', JSON.stringify(ids));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 · Successful operation",
+      "description": "Brief §7.1 Test 1: a valid create, checking the status and the data returned.",
+      "item": [
+        {
+          "name": "Create a student",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Student {{run}}\",\n  \"email\": \"pm-{{run}}@school.test\",\n  \"studentNumber\": \"PM{{run}}\",\n  \"curricularYear\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const s = pm.response.json();",
+                  "const run = pm.collectionVariables.get('run');",
+                  "pm.test('Location header points to the new student', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/api/students/' + s.id + '$'));",
+                  "});",
+                  "pm.test('Response echoes the submitted data', () => {",
+                  "    pm.expect(s.id).to.be.a('number');",
+                  "    pm.expect(s.name).to.eql('Postman Student ' + run);",
+                  "    pm.expect(s.email).to.eql('pm-' + run.toLowerCase() + '@school.test');",
+                  "    pm.expect(s.studentNumber).to.eql('PM' + run);",
+                  "    pm.expect(s.curricularYear).to.eql(2);",
+                  "});",
+                  "pm.collectionVariables.set('studentId', s.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · Invalid operations",
+      "description": "Brief §7.1 Test 2: invalid data must be rejected with the right status and a clear error, never a 500.",
+      "item": [
+        {
+          "name": "Missing email and curricular year out of range",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"No Email\",\n  \"studentNumber\": \"X{{run}}\",\n  \"curricularYear\": 9\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test('Error body is a ProblemDetail', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('title');",
+                  "    pm.expect(body).to.have.property('detail');",
+                  "});",
+                  "pm.test('No internal details leak', () => {",
+                  "    pm.expect(pm.response.text()).to.not.match(/Exception|at com\\.qs|SQL/);",
+                  "});",
+                  "",
+                  "pm.test('Each invalid field is reported', () => {",
+                  "    const errors = pm.response.json().fieldErrors;",
+                  "    pm.expect(errors).to.have.property('email');",
+                  "    pm.expect(errors).to.have.property('curricularYear');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Grade above 20 and attempt 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}/enrollments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}",
+                "enrollments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseUnitCode\": \"AED\",\n  \"academicYear\": 2025,\n  \"attempt\": 0,\n  \"grade\": 25\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test('Error body is a ProblemDetail', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('title');",
+                  "    pm.expect(body).to.have.property('detail');",
+                  "});",
+                  "pm.test('No internal details leak', () => {",
+                  "    pm.expect(pm.response.text()).to.not.match(/Exception|at com\\.qs|SQL/);",
+                  "});",
+                  "",
+                  "pm.test('Grade and attempt are reported', () => {",
+                  "    const errors = pm.response.json().fieldErrors;",
+                  "    pm.expect(errors).to.have.property('grade');",
+                  "    pm.expect(errors).to.have.property('attempt');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student that does not exist",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "999999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "",
+                  "pm.test('Error body is a ProblemDetail', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('title');",
+                  "    pm.expect(body).to.have.property('detail');",
+                  "});",
+                  "pm.test('No internal details leak', () => {",
+                  "    pm.expect(pm.response.text()).to.not.match(/Exception|at com\\.qs|SQL/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed JSON",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Broken\", \"email\": "
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('No internal details leak', () => pm.expect(pm.response.text()).to.not.match(/Exception|at com\\.qs|SQL/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Copy\",\n  \"email\": \"pm-{{run}}@school.test\",\n  \"studentNumber\": \"C{{run}}\",\n  \"curricularYear\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409 Conflict', () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test('Error body is a ProblemDetail', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('title');",
+                  "    pm.expect(body).to.have.property('detail');",
+                  "});",
+                  "pm.test('No internal details leak', () => {",
+                  "    pm.expect(pm.response.text()).to.not.match(/Exception|at com\\.qs|SQL/);",
+                  "});",
+                  "",
+                  "pm.test('The conflict is explained', () => pm.expect(pm.response.json().detail).to.include('already exists'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 · Persistence",
+      "description": "Brief §7.1 Test 3: data sent through the API is stored and read back unchanged, including after an update.",
+      "item": [
+        {
+          "name": "Read the created student back",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "const run = pm.collectionVariables.get('run');",
+                  "pm.test('Stored data matches what was submitted', () => {",
+                  "    pm.expect(s.id).to.eql(Number(pm.collectionVariables.get('studentId')));",
+                  "    pm.expect(s.name).to.eql('Postman Student ' + run);",
+                  "    pm.expect(s.studentNumber).to.eql('PM' + run);",
+                  "    pm.expect(s.curricularYear).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update the student",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Student {{run}} (updated)\",\n  \"email\": \"pm-{{run}}@school.test\",\n  \"studentNumber\": \"PM{{run}}\",\n  \"curricularYear\": 3\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Update is returned', () => pm.expect(pm.response.json().curricularYear).to.eql(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read it again after the update",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('The update was persisted', () => {",
+                  "    const s = pm.response.json();",
+                  "    pm.expect(s.curricularYear).to.eql(3);",
+                  "    pm.expect(s.name).to.include('(updated)');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 · Business workflow",
+      "description": "Brief §7.1 Test 4: course unit → academic record → questionnaire → profile → project → weights. Identifiers travel between requests in collection variables.",
+      "item": [
+        {
+          "name": "Create a course unit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/course-units",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "course-units"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PM{{run}}\",\n  \"name\": \"Postman Databases\",\n  \"curricularYear\": 1,\n  \"semester\": 1,\n  \"competencyWeights\": {\n    \"DATABASES\": 0.7,\n    \"PROGRAMMING\": 0.3\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const u = pm.response.json();",
+                  "pm.test('Weights are stored', () => {",
+                  "    pm.expect(u.code).to.eql('PM' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(u.competencyWeights.DATABASES).to.eql(0.7);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record a grade for the student",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}/enrollments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}",
+                "enrollments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseUnitCode\": \"PM{{run}}\",\n  \"academicYear\": 2025,\n  \"attempt\": 1,\n  \"grade\": 17.5\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const e = pm.response.json();",
+                  "pm.test('Enrollment links the student to the course unit', () => {",
+                  "    pm.expect(e.courseUnitName).to.eql('Postman Databases');",
+                  "    pm.expect(e.academicYearLabel).to.eql('2025/26');",
+                  "    pm.expect(Number(e.grade)).to.eql(17.5);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Answer the questionnaire",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}/questionnaire",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}",
+                "questionnaire"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": {\n    \"PROGRAMMING\": 4,\n    \"MATHEMATICS_AND_LOGIC\": 3,\n    \"DATABASES\": 5,\n    \"DESIGN_AND_UX\": 2,\n    \"COMMUNICATION\": 4,\n    \"ORGANISATION_AND_LEADERSHIP\": 3\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('All six answers are stored', () => pm.expect(pm.response.json().answers).to.eql({\"PROGRAMMING\": 4, \"MATHEMATICS_AND_LOGIC\": 3, \"DATABASES\": 5, \"DESIGN_AND_UX\": 2, \"COMMUNICATION\": 4, \"ORGANISATION_AND_LEADERSHIP\": 3}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the computed profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/students/{{studentId}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "students",
+                "{{studentId}}",
+                "profile"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test('Profile belongs to the student', () => pm.expect(p.studentId).to.eql(Number(pm.collectionVariables.get('studentId'))));",
+                  "pm.test('Grade and questionnaire are both used', () => {",
+                  "    pm.expect(p.completedCourseUnits).to.eql(1);",
+                  "    pm.expect(p.questionnaireWeight).to.be.above(0);",
+                  "    pm.expect(p.academicWeight).to.be.above(0);",
+                  "    pm.expect(p.questionnaireWeight + p.academicWeight).to.be.closeTo(1, 0.01);",
+                  "});",
+                  "pm.test('Scores are on the 0-100 scale', () => {",
+                  "    pm.expect(p.unknownCompetencies).to.be.an('array').that.is.empty;",
+                  "    Object.values(p.scores).forEach(v => pm.expect(v).to.be.within(0, 100));",
+                  "    pm.expect(p.scores.DATABASES).to.be.above(p.scores.DESIGN_AND_UX);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a project with 13 students",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{projectBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids = JSON.parse(pm.collectionVariables.get('seededStudentIds'));",
+                  "ids.push(Number(pm.collectionVariables.get('studentId')));",
+                  "pm.collectionVariables.set('projectStudentIds', JSON.stringify(ids));",
+                  "pm.collectionVariables.set('projectBody', JSON.stringify({",
+                  "    name: 'Postman project ' + pm.collectionVariables.get('run'),",
+                  "    description: 'Created by the Postman integration collection',",
+                  "    teacherId: Number(pm.collectionVariables.get('teacherId')),",
+                  "    studentIds: ids",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const p = pm.response.json();",
+                  "pm.test('Project has the teacher and all 13 students, and no groups yet', () => {",
+                  "    pm.expect(p.teacher.id).to.eql(Number(pm.collectionVariables.get('teacherId')));",
+                  "    pm.expect(p.students).to.have.lengthOf(13);",
+                  "    pm.expect(p.groups).to.be.an('array').that.is.empty;",
+                  "});",
+                  "pm.collectionVariables.set('projectId', p.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set the competency weights",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/weights",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "weights"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"competencyWeights\": {\n    \"PROGRAMMING\": 0.3,\n    \"MATHEMATICS_AND_LOGIC\": 0,\n    \"DATABASES\": 0.5,\n    \"DESIGN_AND_UX\": 0,\n    \"COMMUNICATION\": 0.2,\n    \"ORGANISATION_AND_LEADERSHIP\": 0\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('New weights are stored', () => {",
+                  "    const w = pm.response.json().competencyWeights;",
+                  "    pm.expect(w.DATABASES).to.eql(0.5);",
+                  "    pm.expect(w.DESIGN_AND_UX).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5 · Group generation",
+      "description": "Brief §7.1 Test 5: generation succeeds, returns groups of students, and the same result can be read back later. Matching correctness itself is covered by JUnit (CompetencyMatchingStrategyTest, GroupSizePlannerTest).",
+      "item": [
+        {
+          "name": "Generate the groups",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/generations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "generations"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const g = pm.response.json();",
+                  "const expected = JSON.parse(pm.collectionVariables.get('projectStudentIds')).sort((a, b) => a - b);",
+                  "const members = g.groups.flatMap(gr => gr.members.map(m => m.id)).sort((a, b) => a - b);",
+                  "pm.test('Location header points to the generation', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/api/projects/' + g.projectId + '/generations/' + g.id + '$'));",
+                  "});",
+                  "pm.test('13 students form 3 groups of 4 or 5', () => {",
+                  "    pm.expect(g.groups).to.have.lengthOf(3);",
+                  "    pm.expect(g.groups.map(gr => gr.members.length).sort()).to.eql([4, 4, 5]);",
+                  "});",
+                  "pm.test('Every project student is in exactly one group', () => pm.expect(members).to.eql(expected));",
+                  "pm.test('Each group comes with an explanation', () => {",
+                  "    g.groups.forEach(gr => {",
+                  "        pm.expect(gr.explanation, gr.name).to.be.an('object');",
+                  "        pm.expect(gr.explanation.groupScore).to.be.a('number');",
+                  "        pm.expect(gr.explanation.competencyAverages).to.be.an('object');",
+                  "    });",
+                  "});",
+                  "pm.collectionVariables.set('generationId', g.id);",
+                  "pm.collectionVariables.set('generationGroups', JSON.stringify(g.groups.map(gr => gr.members.map(m => m.id).sort((a, b) => a - b))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the generation back",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/generations/{{generationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "generations",
+                "{{generationId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Same groups as when they were generated', () => {",
+                  "    const groups = pm.response.json().groups.map(gr => gr.members.map(m => m.id).sort((a, b) => a - b));",
+                  "    pm.expect(groups).to.eql(JSON.parse(pm.collectionVariables.get('generationGroups')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List the project's generations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/generations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "generations"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Newest generation is listed first with 3 groups', () => {",
+                  "    const list = pm.response.json();",
+                  "    pm.expect(list[0].id).to.eql(Number(pm.collectionVariables.get('generationId')));",
+                  "    pm.expect(list[0].groupCount).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Project shows the latest groups",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Project detail now has the 3 generated groups', () => pm.expect(pm.response.json().groups).to.have.lengthOf(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a project with only 3 students",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{smallProjectBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids = JSON.parse(pm.collectionVariables.get('seededStudentIds')).slice(0, 3);",
+                  "pm.collectionVariables.set('smallProjectBody', JSON.stringify({",
+                  "    name: 'Too small ' + pm.collectionVariables.get('run'),",
+                  "    teacherId: Number(pm.collectionVariables.get('teacherId')),",
+                  "    studentIds: ids",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('smallProjectId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generation is refused for 3 students",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{smallProjectId}}/generations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{smallProjectId}}",
+                "generations"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "",
+                  "pm.test('Error body is a ProblemDetail', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('title');",
+                  "    pm.expect(body).to.have.property('detail');",
+                  "});",
+                  "pm.test('No internal details leak', () => {",
+                  "    pm.expect(pm.response.text()).to.not.match(/Exception|at com\\.qs|SQL/);",
+                  "});",
+                  "",
+                  "pm.test('The reason is given', () => pm.expect(pm.response.json().detail).to.include('At least 4 students'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "run",
+      "value": ""
+    },
+    {
+      "key": "teacherId",
+      "value": ""
+    },
+    {
+      "key": "seededStudentIds",
+      "value": ""
+    },
+    {
+      "key": "studentId",
+      "value": ""
+    },
+    {
+      "key": "projectStudentIds",
+      "value": ""
+    },
+    {
+      "key": "projectBody",
+      "value": ""
+    },
+    {
+      "key": "projectId",
+      "value": ""
+    },
+    {
+      "key": "generationId",
+      "value": ""
+    },
+    {
+      "key": "generationGroups",
+      "value": ""
+    },
+    {
+      "key": "smallProjectBody",
+      "value": ""
+    },
+    {
+      "key": "smallProjectId",
+      "value": ""
+    }
+  ]
+}
