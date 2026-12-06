@@ -113,7 +113,7 @@ public class Sprint3DemoSeeder {
         }
     }
 
-    static Map<Competency, Integer> answers(String[] row) {
+    private static Map<Competency, Integer> answers(String[] row) {
         Map<Competency, Integer> aggregated = new EnumMap<>(Competency.class);
         for (int i = 0; i < QUESTION_ORDER.size(); i++) {
             int start = FIRST_ANSWER + i * ANSWERS_PER_COMPETENCY;

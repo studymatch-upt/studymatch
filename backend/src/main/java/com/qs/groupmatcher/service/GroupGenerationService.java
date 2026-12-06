@@ -9,6 +9,7 @@ import com.qs.groupmatcher.model.ProjectGroup;
 import com.qs.groupmatcher.model.User;
 import com.qs.groupmatcher.repository.GroupGenerationRepository;
 import com.qs.groupmatcher.repository.ProjectRepository;
+import com.qs.groupmatcher.service.grouping.CompetencyMatchingStrategy;
 import com.qs.groupmatcher.service.grouping.GroupExplainer;
 import com.qs.groupmatcher.service.grouping.GroupExplanation;
 import com.qs.groupmatcher.service.grouping.StudentScores;
@@ -31,16 +32,15 @@ public class GroupGenerationService {
     private final GroupGenerationRepository generations;
     private final StudentProfileService profiles;
     private final ObjectMapper json;
-    private final ProjectMatchingService matching;
+    private final CompetencyMatchingStrategy matching = new CompetencyMatchingStrategy();
     private final GroupExplainer explainer = new GroupExplainer();
 
     public GroupGenerationService(ProjectRepository projects, GroupGenerationRepository generations,
-                                  StudentProfileService profiles, ObjectMapper json, ProjectMatchingService matching) {
+                                  StudentProfileService profiles, ObjectMapper json) {
         this.projects = projects;
         this.generations = generations;
         this.profiles = profiles;
         this.json = json;
-        this.matching = matching;
     }
 
     @Transactional
@@ -53,7 +53,7 @@ public class GroupGenerationService {
         var scores = project.getStudents().stream()
                 .map(student -> new StudentScores(student.getId(), profiles.profileOf(student.getId()).scores()))
                 .toList();
-        var matched = matching.match(project, scores);
+        var matched = matching.formGroups(scores, weights);
         var explanations = explainer.explain(matched, weights);
         var generation = new GroupGeneration(project);
         for (int i = 0; i < matched.size(); i++) {

@@ -96,6 +96,21 @@ class ProjectApiIntegrationTest {
     }
 
     @Test
+    void generatesWithEqualWeightsUntilAProjectWeightIsChanged() throws Exception {
+        List<Long> roster = studentIds.subList(0, 4);
+        for (Long student : roster) {
+            questionnaires.replace(student, new QuestionnaireRequest(Map.of(
+                    Competency.PROGRAMMING, 1, Competency.DATABASES, 5)));
+        }
+        String project = create("Default matching weights", roster);
+        mockMvc.perform(post(project + "/generations")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.groups[0].explanation.groupScore").value(50.0));
+        updateWeights(project, "{\"competencyWeights\":{\"DATABASES\":0.5}}");
+        mockMvc.perform(post(project + "/generations")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.groups[0].explanation.groupScore").value(100.0));
+    }
+
+    @Test
     void snapshotsRemainStableAfterUpdatingWeightsAndProfiles() throws Exception {
         List<Long> roster = studentIds.subList(0, 8);
         for (Long student : roster) {
