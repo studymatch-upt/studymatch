@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="StudyMatch - Security tests (Sprint 3)" tests="11" time="0.143">
+  <testsuite name="S1 - SQL injection in search parameter" id="56ce6393-55c9-4939-ac67-a1896c88efeb" timestamp="2026-12-06T21:57:04.853Z" tests="3" failures="0" errors="0" time="0.040">
+    <testcase name="Status is 200 (request handled as a normal search)" time="0.040" classname="S1SqlInjectionInSearchParameter"/>
+    <testcase name="Injection is treated as text: no students returned" time="0.040" classname="S1SqlInjectionInSearchParameter"/>
+    <testcase name="Response does not leak internal details (stack trace, SQL, class names)" time="0.040" classname="S1SqlInjectionInSearchParameter"/>
+  </testsuite>
+  <testsuite name="S2 - SQL injection in path identifier" id="8accea48-0797-4c48-a3d7-9ca56af10588" timestamp="2026-12-06T21:57:04.853Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Status is 400 (identifier must be a number)" time="0.010" classname="S2SqlInjectionInPathIdentifier"/>
+    <testcase name="Response does not leak internal details (stack trace, SQL, class names)" time="0.010" classname="S2SqlInjectionInPathIdentifier"/>
+  </testsuite>
+  <testsuite name="S3 - Malicious script in student name (stored XSS)" id="1abb72c7-ffdc-4bc7-bd3a-6da9680cd957" timestamp="2026-12-06T21:57:04.853Z" tests="3" failures="0" errors="0" time="0.015">
+    <testcase name="Observed: request accepted (201) - the API stores the text as it is" time="0.015" classname="S3MaliciousScriptInStudentNameStoredXss"/>
+    <testcase name="Name is stored and returned as plain text, not modified" time="0.015" classname="S3MaliciousScriptInStudentNameStoredXss"/>
+    <testcase name="Response is JSON, not HTML (a browser will not execute it)" time="0.015" classname="S3MaliciousScriptInStudentNameStoredXss"/>
+  </testsuite>
+  <testsuite name="S4 - Read another student's profile without authentication (IDOR)" id="1e08b8b6-e5d7-4782-9f85-21ef244e77cb" timestamp="2026-12-06T21:57:04.853Z" tests="1" failures="0" errors="0" time="0.013">
+    <testcase name="Observed: profile of another student is readable without authentication (200) - known limitation" time="0.013" classname="S4ReadAnotherStudentsProfileWithoutAuthenticationIdor"/>
+  </testsuite>
+  <testsuite name="S5 - Modify another student without authentication (IDOR)" id="c39f75fb-cd1c-42b9-b893-b1b8eaf40681" timestamp="2026-12-06T21:57:04.853Z" tests="2" failures="0" errors="0" time="0.013">
+    <testcase name="Observed: any client can modify a student (200) - known limitation" time="0.013" classname="S5ModifyAnotherStudentWithoutAuthenticationIdor"/>
+    <testcase name="Change was applied" time="0.013" classname="S5ModifyAnotherStudentWithoutAuthenticationIdor"/>
+  </testsuite>
+  <testsuite name="S6 - Out-of-range academic data" id="835a25ef-d7c5-4b3d-ab8a-7ca6358fd4fb" timestamp="2026-12-06T21:57:04.853Z" tests="3" failures="0" errors="0" time="0.005">
+    <testcase name="Status is 400" time="0.005" classname="S6OutOfRangeAcademicData"/>
+    <testcase name="Each invalid field is reported" time="0.005" classname="S6OutOfRangeAcademicData"/>
+    <testcase name="Response does not leak internal details (stack trace, SQL, class names)" time="0.005" classname="S6OutOfRangeAcademicData"/>
+  </testsuite>
+  <testsuite name="S7 - Oversized input (500 characters)" id="e2c8d693-6bbf-4e79-a3a9-d2f39d3e1aaf" timestamp="2026-12-06T21:57:04.853Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Status is 400" time="0.007" classname="S7OversizedInput500Characters"/>
+    <testcase name="Name length is reported" time="0.007" classname="S7OversizedInput500Characters"/>
+  </testsuite>
+  <testsuite name="S8 - Malformed JSON" id="c68fbda2-cc39-4d78-b300-67f6e7f5f818" timestamp="2026-12-06T21:57:04.853Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Status is 400" time="0.005" classname="S8MalformedJson"/>
+    <testcase name="Response does not leak internal details (stack trace, SQL, class names)" time="0.005" classname="S8MalformedJson"/>
+  </testsuite>
+  <testsuite name="S9 - Unknown identifier" id="e4918245-1b78-4233-b783-09c33d3221d6" timestamp="2026-12-06T21:57:04.853Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Status is 404" time="0.009" classname="S9UnknownIdentifier"/>
+    <testcase name="Response does not leak internal details (stack trace, SQL, class names)" time="0.009" classname="S9UnknownIdentifier"/>
+  </testsuite>
+  <testsuite name="S10 - Actuator exposes only health" id="84006b6b-407c-43aa-aa60-84d5262fefa4" timestamp="2026-12-06T21:57:04.853Z" tests="1" failures="0" errors="0" time="0.008">
+    <testcase name="Sensitive actuator endpoints are not exposed (404)" time="0.008" classname="S10ActuatorExposesOnlyHealth"/>
+  </testsuite>
+  <testsuite name="S11 - Security headers present (after the fix)" id="34c64c0a-4755-4bae-a1d6-967fc76b4961" timestamp="2026-12-06T21:57:04.853Z" tests="3" failures="0" errors="0" time="0.018">
+    <testcase name="X-Content-Type-Options is nosniff" time="0.018" classname="S11SecurityHeadersPresentAfterTheFix"/>
+    <testcase name="Cache-Control prevents storing personal data" time="0.018" classname="S11SecurityHeadersPresentAfterTheFix"/>
+    <testcase name="X-Frame-Options is DENY" time="0.018" classname="S11SecurityHeadersPresentAfterTheFix"/>
+  </testsuite>
+</testsuites>

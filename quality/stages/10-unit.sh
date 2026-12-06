@@ -22,7 +22,7 @@ cp "$BACKEND_DIR"/target/surefire-reports/TEST-*.xml "$STAGE_DIR/surefire/" 2>/d
 cp "$BACKEND_DIR"/target/failsafe-reports/TEST-*.xml "$STAGE_DIR/failsafe/" 2>/dev/null || true
 cp "$BACKEND_DIR/target/site/jacoco/jacoco.xml" "$STAGE_DIR/jacoco.xml" 2>/dev/null || true
 
-if ! ls "$STAGE_DIR"/surefire/*.xml "$STAGE_DIR"/failsafe/*.xml >/dev/null 2>&1; then
+if ! compgen -G "$STAGE_DIR/surefire/*.xml" >/dev/null && ! compgen -G "$STAGE_DIR/failsafe/*.xml" >/dev/null; then
     stage_end failed "$code" "no test reports produced; see quality/output/unit/maven.log"
     exit 1
 fi
