@@ -1,0 +1,26 @@
+name: Validate StudyMatch PRs 69 and 70
+on:
+  push:
+    branches: [validation/pr-69-70]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Run Maven, MySQL migrations and live HTTP checks
+        env:
+          WEIGHTS_SHA: 1d87e04fe6aa7d46a6bed7a8c5163034d93f66af
+          GENERATIONS_SHA: 95dc80a29818536936264dec8ae20d92fa28742a
+        run: |
+          cp .github/studymatch-validation.sh .github/studymatch-http-checks.py "$RUNNER_TEMP/"
+          bash "$RUNNER_TEMP/studymatch-validation.sh"
