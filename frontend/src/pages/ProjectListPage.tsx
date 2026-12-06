@@ -34,9 +34,8 @@ export function ProjectListPage() {
           <thead>
             <tr>
               <th>Name</th>
-              <th>Students</th>
-              <th>Groups</th>
-              <th>Max per group</th>
+              <th>Eligible students</th>
+              <th>Groups (latest generation)</th>
               <th>Created</th>
             </tr>
           </thead>
@@ -47,8 +46,7 @@ export function ProjectListPage() {
                   <Link to={`/projects/${p.id}`}>{p.name}</Link>
                 </td>
                 <td>{p.studentCount}</td>
-                <td>{p.groupCount}</td>
-                <td>{p.groupSize}</td>
+                <td>{p.groupCount > 0 ? p.groupCount : <span className="muted">not generated</span>}</td>
                 <td>{new Date(p.createdAt).toLocaleDateString()}</td>
               </tr>
             ))}
