@@ -1,0 +1,24 @@
+number;name;email;year;programming_1;programming_2;programming_3;math_logic_1;math_logic_2;math_logic_3;databases_1;databases_2;databases_3;design_ux_1;design_ux_2;design_ux_3;communication_1;communication_2;communication_3;organisation_leadership_1;organisation_leadership_2;organisation_leadership_3;AM;AED;BD;LAM;QS;GP
+S3DEMO01;Adriana Pinto;aluno01@demo.studymatch.test;2;4;4;5;3;4;4;3;3;4;1;2;2;4;4;5;2;3;3;9;14;;;;
+S3DEMO02;Afonso Barbosa;aluno02@demo.studymatch.test;3;1;2;2;5;5;5;2;3;3;2;2;3;3;4;4;3;3;4;16;9;14;;;
+S3DEMO03;Alice Martins;aluno03@demo.studymatch.test;2;2;2;3;3;4;4;4;4;5;1;2;2;4;4;5;2;3;3;11;16;9;14;;
+S3DEMO04;Andreia Melo;aluno04@demo.studymatch.test;3;1;2;2;4;4;5;2;3;3;5;5;5;3;4;4;3;3;4;19;12;17;10;15;
+S3DEMO05;António Matos;aluno05@demo.studymatch.test;2;2;2;3;3;4;4;3;3;4;1;2;2;4;4;5;2;3;3;14;19;12;17;10;15
+S3DEMO06;Beatriz Lopes;aluno06@demo.studymatch.test;3;1;2;2;4;4;5;2;3;3;2;2;3;3;4;4;5;5;5;9;;19;;;
+S3DEMO07;Bruna Tavares;aluno07@demo.studymatch.test;2;4;4;5;1;2;2;4;4;5;2;3;3;2;2;3;3;4;4;17;10;15;;;
+S3DEMO08;Catarina Lima;aluno08@demo.studymatch.test;3;2;3;3;5;5;5;3;4;4;3;3;4;1;2;2;4;4;5;12;17;10;15;;
+S3DEMO09;Cláudia Monteiro;aluno09@demo.studymatch.test;2;3;3;4;1;2;2;4;4;5;2;3;3;2;2;3;3;4;4;19;12;17;10;15;
+S3DEMO10;Duarte Neves;aluno10@demo.studymatch.test;3;2;3;3;2;2;3;3;4;4;5;5;5;1;2;2;4;4;5;15;20;13;18;11;16
+S3DEMO11;Francisco Ramos;aluno11@demo.studymatch.test;2;3;3;4;1;2;2;4;4;5;2;3;3;4;4;5;3;4;4;10;15;;;;
+S3DEMO12;Carla Mendes;carla@school.test;3;3;3;3;3;3;3;3;3;3;3;3;3;3;3;3;3;3;3;14;16;17;;;
+S3DEMO13;Diogo Ferreira;diogo@school.test;2;4;4;4;2;2;2;3;3;3;5;5;5;4;4;4;3;3;3;13;15;12;18;;
+S3DEMO14;Eva Costa;eva@school.test;3;3;4;4;5;5;5;1;2;2;4;4;5;2;3;3;2;2;3;20;13;18;11;16;
+S3DEMO15;Filipe Santos;filipe@school.test;2;4;4;5;2;3;3;4;4;5;3;4;4;3;3;4;1;2;2;15;20;13;18;11;16
+S3DEMO16;Gabriela Rocha;gabriela@school.test;3;3;4;4;3;3;4;1;2;2;5;5;5;2;3;3;2;2;3;11;;9;;;
+S3DEMO17;Hugo Almeida;hugo@school.test;2;4;4;5;2;3;3;2;2;3;3;4;4;4;4;5;1;2;2;18;11;16;;;
+S3DEMO18;Inês Carvalho;ines@school.test;3;3;4;4;3;3;4;1;2;2;4;4;5;2;3;3;5;5;5;13;18;11;16;;
+S3DEMO19;João Pereira;joao@school.test;2;4;4;5;3;4;4;3;3;4;1;2;2;4;4;5;2;3;3;9;14;19;12;17;
+S3DEMO20;Leonor Sousa;leonor@school.test;3;1;2;2;5;5;5;2;3;3;2;2;3;3;4;4;3;3;4;16;9;14;19;12;17
+S3DEMO21;Miguel Oliveira;miguel@school.test;2;2;2;3;3;4;4;4;4;5;1;2;2;4;4;5;2;3;3;11;16;;;;
+S3DEMO22;Nuno Ribeiro;nuno@school.test;3;1;2;2;4;4;5;2;3;3;5;5;5;3;4;4;3;3;4;19;12;17;;;
+S3DEMO23;Rita Gomes;rita@school.test;2;2;2;3;3;4;4;3;3;4;1;2;2;4;4;5;2;3;3;14;19;12;17;;

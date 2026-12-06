@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** A group of students inside a project. Named ProjectGroup because GROUP is an SQL keyword. */
+/** A group of students from one execution of project matching. */
 @Entity
 @Table(name = "project_group")
 public class ProjectGroup {
@@ -26,8 +26,11 @@ public class ProjectGroup {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "project_id", nullable = false)
-    private Project project;
+    @JoinColumn(name = "generation_id", nullable = false)
+    private GroupGeneration generation;
+
+    @Column(name = "result_snapshot", columnDefinition = "TEXT", updatable = false)
+    private String resultSnapshot;
 
     @Column(name = "group_number", nullable = false)
     private int number;
@@ -44,8 +47,9 @@ public class ProjectGroup {
         // for JPA
     }
 
-    ProjectGroup(Project project, int number, List<User> members) {
-        this.project = project;
+    ProjectGroup(GroupGeneration generation, int number, List<User> members, String resultSnapshot) {
+        this.generation = generation;
+        this.resultSnapshot = resultSnapshot;
         this.number = number;
         this.members = new ArrayList<>(members);
     }
@@ -54,8 +58,8 @@ public class ProjectGroup {
         return id;
     }
 
-    public Project getProject() {
-        return project;
+    public String getResultSnapshot() {
+        return resultSnapshot;
     }
 
     public int getNumber() {
