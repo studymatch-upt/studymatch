@@ -1,0 +1,42 @@
+name: Align StudyMatch Expo dependencies
+on:
+  push:
+    branches: [validation/mobile-expo-alignment]
+permissions:
+  contents: read
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Align with the SDK
+        run: |
+          npx expo install --fix --npm
+          npx expo install --check
+      - name: Publish lockfile for review
+        run: |
+          sha256sum package.json package-lock.json
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, gzip, textwrap
+          for name in ('package.json', 'package-lock.json'):
+              zipped = gzip.compress(Path(name).read_bytes())
+              for index, chunk in enumerate(textwrap.wrap(base64.b64encode(zipped).decode(), 2000)):
+                  print(f'PACKAGE_SNAPSHOT {name} {index} {chunk}')
+          PY
+      - run: npm run doctor
+      - run: npm run typecheck && npm run lint
+      - run: node --test src/features/admin/*.test.mjs src/features/student/*.test.mjs src/features/management/*.test.mjs
+      - run: npx expo export --platform android --platform ios --output-dir "${RUNNER_TEMP}/bundles" --max-workers 2
