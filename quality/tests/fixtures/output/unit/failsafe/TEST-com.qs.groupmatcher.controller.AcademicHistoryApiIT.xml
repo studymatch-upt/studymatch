@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="com.qs.groupmatcher.controller.AcademicHistoryApiIT" time="2.320" tests="3" errors="0" skipped="0" failures="0">
+  <properties><property name="java.version" value="21.0.5"/></properties>
+  <testcase name="addsAnEnrollmentAndListsIt" classname="com.qs.groupmatcher.controller.AcademicHistoryApiIT" time="1.9"></testcase>
+  <testcase name="rejectsInvalidAnswers" classname="com.qs.groupmatcher.controller.AcademicHistoryApiIT" time="0.12"></testcase>
+  <testcase name="profileCombinesQuestionnaireAndLatestAttemptOnly" classname="com.qs.groupmatcher.controller.AcademicHistoryApiIT" time="0.3"></testcase>
+</testsuite>

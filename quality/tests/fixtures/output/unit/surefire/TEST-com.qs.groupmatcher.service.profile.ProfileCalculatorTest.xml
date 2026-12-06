@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="com.qs.groupmatcher.service.profile.ProfileCalculatorTest" time="0.032" tests="8" errors="0" skipped="0" failures="0">
+  <properties><property name="java.version" value="21.0.5"/></properties>
+  <testcase name="case1" classname="com.qs.groupmatcher.service.profile.ProfileCalculatorTest" time="0.004"></testcase>
+  <testcase name="case2" classname="com.qs.groupmatcher.service.profile.ProfileCalculatorTest" time="0.004"></testcase>
+  <testcase name="case3" classname="com.qs.groupmatcher.service.profile.ProfileCalculatorTest" time="0.004"></testcase>
+  <testcase name="case4" classname="com.qs.groupmatcher.service.profile.ProfileCalculatorTest" time="0.004"></testcase>
+  <testcase name="case5" classname="com.qs.groupmatcher.service.profile.ProfileCalculatorTest" time="0.004"></testcase>
+  <testcase name="case6" classname="com.qs.groupmatcher.service.profile.ProfileCalculatorTest" time="0.004"></testcase>
+  <testcase name="case7" classname="com.qs.groupmatcher.service.profile.ProfileCalculatorTest" time="0.004"></testcase>
+  <testcase name="case8" classname="com.qs.groupmatcher.service.profile.ProfileCalculatorTest" time="0.004"></testcase>
+</testsuite>

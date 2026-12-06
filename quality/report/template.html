@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ m.meta.project }} — {{ m.meta.title }}</title>
+<meta name="author" content="{{ m.meta.project }} team">
+<meta name="description" content="Quality report for commit {{ m.meta.commit }}">
+</head>
+<body>
+{% set labels = {"pass": "PASS", "fail": "FAIL", "warn": "WARN", "not_run": "NOT RUN", "info": "INFO"} %}
+{% set icons = {"pass": "✓", "fail": "✕", "warn": "!", "not_run": "–", "info": "i"} %}
+
+{% macro badge(status) -%}
+<span class="badge {{ status }}"><span class="icon">{{ icons[status] }}</span>{{ labels[status] }}</span>
+{%- endmacro %}
+
+{% macro section_head(id, number, title, s, what) -%}
+<h1 id="{{ id }}"><span class="num">{{ number }}</span>{{ title }}</h1>
+<div class="section-meta">
+  {{ badge(s.status) }}
+  <span class="src">Source: <code>{{ s.sources }}</code>{% if s.ran_at %} · ran {{ s.ran_at }}{% endif %}</span>
+</div>
+<p class="what">{{ what }}</p>
+{% if s.has_data and s.stage_status == "failed" and s.reason %}
+<div class="callout warn-note"><strong>Stage note:</strong> {{ s.reason }}</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro no_content(s) -%}
+{% if s.status == "not_run" %}
+<div class="callout neutral"><strong>Stage not run.</strong> {{ s.reason }}</div>
+{% else %}
+<div class="callout fail-note"><strong>Stage failed before producing results.</strong> {{ s.reason }}</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro findings(s) -%}
+{% if s.findings %}
+<h2>Findings</h2>
+<ul>{% for f in s.findings %}<li>{{ f }}</li>{% endfor %}</ul>
+{% endif %}
+{%- endmacro %}
+
+<div class="running-left">{{ m.meta.project }} · {{ m.meta.title }} · <code>{{ m.meta.branch }} @ {{ m.meta.commit }}</code></div>
+{% if m.meta.sample %}<div class="running-banner">Template · sample data</div>{% endif %}
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div class="cover-top">
+    <div class="eyebrow">{{ m.meta.project }}</div>
+    <div class="title">{{ m.meta.title }}</div>
+    <div class="subtitle">{{ m.meta.subtitle }}</div>
+  </div>
+
+  {% if m.meta.sample %}<div class="callout sample-note">{{ m.meta.sample_note }}</div>{% endif %}
+
+  <div class="verdict {{ m.meta.verdict }}">
+    <div class="verdict-label">Overall verdict</div>
+    <div class="verdict-value"><span class="icon">{{ icons[m.meta.verdict] }}</span>{{ labels[m.meta.verdict] }}</div>
+    <div class="verdict-reason">{{ m.meta.verdict_reason }}</div>
+  </div>
+
+  <div class="tiles">
+    {% for t in m.meta.tiles %}
+    <div class="tile">
+      <div class="tile-label">{{ t.label }}</div>
+      <div class="tile-value">{{ t.value }}</div>
+      <div class="tile-sub">{{ t.sub }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <table class="kv cover-kv">
+    <tr><th>Commit</th><td><code>{{ m.meta.commit }}</code> on <code>{{ m.meta.branch }}</code></td></tr>
+    <tr><th>Generated</th><td>{{ m.meta.generated_at }}</td></tr>
+    <tr><th>Run</th><td><code>{{ m.meta.run_id }}</code></td></tr>
+    <tr><th>Course</th><td>Software Quality · Universidade Portucalense</td></tr>
+  </table>
+</section>
+
+<!-- ============================== CONTENTS ============================== -->
+<section class="toc">
+  <h2 class="toc-title">Contents</h2>
+  <ol>
+    <li><a href="#summary">Executive summary</a></li>
+    <li><a href="#unit">Unit and regression tests</a></li>
+    <li><a href="#coverage">Code coverage (JaCoCo)</a></li>
+    <li><a href="#integration">Integration scenarios</a></li>
+    <li><a href="#contract">Contract tests (Schemathesis)</a></li>
+    <li><a href="#performance">Performance (JMeter)</a></li>
+    <li><a href="#sonar">Static analysis (SonarQube)</a></li>
+    <li><a href="#mutation">Mutation testing (PIT)</a></li>
+    <li><a href="#reviews">Review process</a></li>
+    <li class="appendix"><a href="#env">Appendix A — Environment and tool versions</a></li>
+    <li class="appendix"><a href="#calls">Appendix B — Integration call log</a></li>
+  </ol>
+
+  <h3>Stages in this report</h3>
+  <table class="data compact">
+    <thead><tr><th>Stage</th><th>Status</th><th>Ran</th><th>Note</th></tr></thead>
+    <tbody>{% for st in m.stages %}<tr><td>{{ st.title }}</td><td>{{ badge(st.status) }}</td><td class="muted">{{ st.ran_at or "—" }}</td><td class="small">{{ st.reason }}</td></tr>{% endfor %}</tbody>
+  </table>
+
+  <h3>How to read this report</h3>
+  <table class="legend-table">
+    <tr><td>{{ badge("pass") }}</td><td>The measured value meets its threshold.</td></tr>
+    <tr><td>{{ badge("warn") }}</td><td>A soft threshold was missed: needs a decision, does not block a merge.</td></tr>
+    <tr><td>{{ badge("fail") }}</td><td>A hard threshold was missed: blocks the merge.</td></tr>
+    <tr><td>{{ badge("info") }}</td><td>Reported for context; no threshold applies.</td></tr>
+    <tr><td>{{ badge("not_run") }}</td><td>The stage was skipped or its tool isn't set up yet; the reason is given.</td></tr>
+  </table>
+  <p class="small muted">Every section names the files its numbers come from and when its stage ran. Thresholds live in
+  <code>quality/thresholds.json</code>. This report only reads tool outputs; where it derives a number, the formula is printed next to it.</p>
+</section>
+
+<!-- ============================== 1 SUMMARY ============================== -->
+<h1 id="summary"><span class="num">1</span>Executive summary</h1>
+<p class="what">Every metric of the quality plan in one table. Details follow in the numbered sections.</p>
+<table class="data summary">
+  <thead><tr><th>Area</th><th>Metric</th><th class="r">Value</th><th class="r">Threshold</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for row in m.summary %}
+    <tr class="{{ row.status }}-row">
+      <td class="muted">{% if loop.first or row.area != m.summary[loop.index0 - 1].area %}{{ row.area }}{% endif %}</td>
+      <td>{{ row.metric }}</td>
+      <td class="r strong">{{ row.value }}</td>
+      <td class="r muted">{{ row.threshold }}</td>
+      <td>{{ badge(row.status) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% set failing = m.summary | selectattr("status", "equalto", "fail") | list %}
+{% set warning = m.summary | selectattr("status", "equalto", "warn") | list %}
+{% if failing or warning %}
+<h2>Needs attention</h2>
+<ul class="attention">
+  {% for row in failing %}<li>{{ badge("fail") }} <strong>{{ row.area }}</strong> — {{ row.metric }}: {{ row.value }}{% if row.threshold != "—" %} (threshold {{ row.threshold }}){% endif %}</li>{% endfor %}
+  {% for row in warning %}<li>{{ badge("warn") }} <strong>{{ row.area }}</strong> — {{ row.metric }}: {{ row.value }} (threshold {{ row.threshold }})</li>{% endfor %}
+</ul>
+{% endif %}
+
+<!-- ============================== 2 UNIT ============================== -->
+{% set s = m.unit_tests %}
+{{ section_head("unit", 2, "Unit and regression tests", s,
+   "Unit tests check one class in isolation (milliseconds each); integration tests start Spring with an in-memory H2 database. Regression compares this run with the committed baseline, so a test that used to pass and now fails is flagged.") }}
+{% if s.status == "not_run" or not s.has_data %}{{ no_content(s) }}{% else %}
+<table class="data">
+  <thead><tr><th>Suite</th><th class="r">Tests</th><th class="r">Failures</th><th class="r">Errors</th><th class="r">Skipped</th><th class="r">Time</th></tr></thead>
+  <tbody>
+  {% for t in s.totals %}
+    <tr><td>{{ t.kind }}</td><td class="r">{{ t.tests }}</td><td class="r {{ 'bad' if t.failures }}">{{ t.failures }}</td><td class="r {{ 'bad' if t.errors }}">{{ t.errors }}</td><td class="r">{{ t.skipped }}</td><td class="r">{{ "%.1f"|format(t.time_s) }} s</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><td>Total</td>
+    <td class="r">{{ s.totals | sum(attribute="tests") }}</td><td class="r">{{ s.totals | sum(attribute="failures") }}</td>
+    <td class="r">{{ s.totals | sum(attribute="errors") }}</td><td class="r">{{ s.totals | sum(attribute="skipped") }}</td>
+    <td class="r">{{ "%.1f"|format(s.totals | sum(attribute="time_s")) }} s</td></tr></tfoot>
+</table>
+
+{% if s.failed_tests %}
+<h2>Failing tests</h2>
+{% for t in s.failed_tests %}
+<div class="call"><div class="call-head">{{ badge("fail") }} <code>{{ t.id }}</code> <span class="muted">({{ t.kind }}, {{ t.outcome }})</span></div>
+{% if t.message %}<pre>{{ t.message }}</pre>{% endif %}</div>
+{% endfor %}
+{% endif %}
+
+<h2>Regression check against the baseline</h2>
+{% set r = s.regression %}
+{% if r is none %}
+<div class="callout neutral">No baseline yet. After a green run, save one with <code>quality/run-quality.sh --update-baseline</code> and commit <code>quality/baseline.json</code>.</div>
+{% else %}
+<p>Baseline: commit <code>{{ r.baseline_commit }}</code> ({{ r.baseline_date }}), stored in <code>quality/baseline.json</code>.</p>
+<div class="three-col">
+  <div class="mini {{ 'fail' if r.newly_failing else 'pass' }}">
+    <div class="mini-value">{{ r.newly_failing | length }}</div><div class="mini-label">tests that passed in the baseline and fail now</div></div>
+  <div class="mini {{ 'warn' if r.removed else 'pass' }}">
+    <div class="mini-value">{{ r.removed | length }}</div><div class="mini-label">baseline tests that no longer exist</div></div>
+  <div class="mini neutral">
+    <div class="mini-value">{{ r.added | length }}</div><div class="mini-label">tests added since the baseline</div></div>
+</div>
+{% if r.coverage_delta %}<p class="small"><strong>Coverage change since baseline:</strong>
+{% for name, d in r.coverage_delta %}{{ name }} {{ "%+.1f"|format(d * 100) }} pp{{ " · " if not loop.last }}{% endfor %}</p>{% endif %}
+{% for title, items in [("Now failing", r.newly_failing), ("Removed", r.removed), ("Added", r.added)] if items %}
+<p class="small"><strong>{{ title }}:</strong> {% for t in items[:30] %}<code>{{ t.replace("com.qs.groupmatcher.", "") }}</code>{{ ", " if not loop.last }}{% endfor %}{% if items | length > 30 %} … and {{ items | length - 30 }} more{% endif %}</p>
+{% endfor %}
+{% endif %}
+
+<h2>Test classes</h2>
+<table class="data compact">
+  <thead><tr><th>Class</th><th>Kind</th><th class="r">Tests</th><th class="r">Failed</th><th class="r">Skipped</th><th class="r">Time</th></tr></thead>
+  <tbody>
+  {% for c in s.classes %}
+    <tr class="{{ 'fail-row' if c.failures or c.errors }}"><td><code>{{ c.name }}</code></td><td class="muted">{{ c.kind }}</td><td class="r">{{ c.tests }}</td><td class="r">{{ c.failures + c.errors }}</td><td class="r">{{ c.skipped }}</td><td class="r">{{ "%.2f"|format(c.time_s) }} s</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<!-- ============================== 3 COVERAGE ============================== -->
+{% set s = m.coverage %}
+{{ section_head("coverage", 3, "Code coverage (JaCoCo)", s,
+   "Which code the tests executed. Line: a line ran at least once. Branch: each outcome of every if, &&, || and ?: was taken. Method: the method was called (JaCoCo's equivalent of function coverage). Coverage shows code was executed, not that its result was checked — section 8 measures that.") }}
+{% if s.status == "not_run" or not s.has_data %}{{ no_content(s) }}{% else %}
+<table class="data">
+  <thead><tr><th>Counter</th><th class="r">Covered</th><th class="r">Total</th><th class="r">Ratio</th><th>Ratio vs threshold</th><th class="r">Threshold</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for c in s.counters %}
+    <tr><td>{{ c.name }}</td><td class="r">{{ c.covered | num }}</td><td class="r">{{ (c.covered + c.missed) | num }}</td>
+        <td class="r strong">{{ c.ratio | pct }}</td>
+        <td class="meter-cell">{{ charts.meters[c.name] | safe }}</td>
+        <td class="r muted">{{ c.threshold | pct(0) if c.threshold is not none else "—" }}</td>
+        <td>{{ badge(c.status) if c.status else "" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="small muted">The black tick on a meter is the threshold from <code>quality/thresholds.json</code>; keep it equal to <code>jacoco:check</code> in <code>pom.xml</code>, which fails the build below it.</p>
+
+<h2>By package</h2>
+<table class="data compact">
+  <thead><tr><th>Package</th><th class="r">Instructions</th><th class="r">Branches</th>
+    <th class="r">Lines missed</th><th class="r">Methods missed</th><th class="r">Classes missed</th><th class="r">Complexity missed</th></tr></thead>
+  <tbody>
+  {% for p in s.packages %}
+    <tr><td><code>{{ p.name }}</code></td>
+      <td class="r">{{ p.instr | pct(0) }}</td>
+      <td class="r {{ 'low' if p.branch is not none and p.branch < 0.8 }}">{{ p.branch | pct(0) if p.branch is not none else "n/a" }}</td>
+      <td class="r">{{ p.lines[0] }} / {{ p.lines[1] }}</td><td class="r">{{ p.methods[0] }} / {{ p.methods[1] }}</td>
+      <td class="r">{{ p.classes[0] }} / {{ p.classes[1] }}</td><td class="r">{{ p.cxty[0] }} / {{ p.cxty[1] }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="small muted">Sorted from the lowest branch coverage. "n/a": the package has no decisions (no if/switch/&&/||). Highlighted: below 80%.</p>
+
+<h2>Least covered classes</h2>
+{% if s.least_covered %}
+<table class="data compact">
+  <thead><tr><th>Class</th><th class="r">Lines</th><th class="r">Branches</th><th class="r">Lines missed</th><th class="r">Branches missed</th><th class="r">Methods missed</th></tr></thead>
+  <tbody>{% for c in s.least_covered %}<tr><td><code>{{ c.name }}</code></td><td class="r">{{ c.line | pct(0) }}</td><td class="r">{{ c.branch | pct(0) if c.branch is not none else "n/a" }}</td><td class="r">{{ c.missed_lines }}</td><td class="r">{{ c.missed_branches }}</td><td class="r">{{ c.missed_methods }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="callout pass-note">Every class has full line and branch coverage.</p>{% endif %}
+{% if s.exclusions %}
+<h3>Exclusions</h3>
+<table class="data compact">
+  <thead><tr><th>Pattern</th><th>Reason</th></tr></thead>
+  <tbody>{% for pattern, why in s.exclusions %}<tr><td><code>{{ pattern }}</code></td><td>{{ why }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{{ findings(s) }}
+{% endif %}
+
+<!-- ============================== 4 INTEGRATION ============================== -->
+{% set s = m.integration %}
+{{ section_head("integration", 4, "Integration scenarios", s,
+   "End-to-end calls over real HTTP against the running backend and MySQL, on a freshly wiped and seeded database. Each call states the status the business rules require (for example 409 for a duplicate email) and is compared with the real one. These tests encode domain knowledge that generated tests (section 5) cannot have.") }}
+{% if s.status == "not_run" or not s.has_data %}{{ no_content(s) }}{% else %}
+<table class="data">
+  <thead><tr><th>Group</th><th class="r">Calls</th><th class="r">Passed</th><th class="r">Failed</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for g in s.groups %}
+    <tr><td>{{ g.name }}</td><td class="r">{{ g.total }}</td><td class="r">{{ g.total - g.failed }}</td><td class="r">{{ g.failed }}</td>
+      <td>{{ badge("fail" if g.failed else "pass") }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><td>Total</td><td class="r">{{ s.total }}</td><td class="r">{{ s.passed }}</td><td class="r">{{ s.failed }}</td><td></td></tr></tfoot>
+</table>
+
+<h2>Failed calls</h2>
+{% for f in s.failures %}
+<div class="call">
+  <div class="call-head">{{ badge("fail") }} <strong>#{{ f.id }}</strong> {{ f.name }}</div>
+  <table class="kv">
+    <tr><th>Request</th><td><code>{{ f.method }} {{ f.path }}</code></td></tr>
+    {% if f.body %}<tr><th>Body</th><td><code>{{ f.body }}</code></td></tr>{% endif %}
+    <tr><th>Status</th><td>expected <strong>{{ f.expected }}</strong>, got <strong class="bad">{{ f.actual }}</strong>{% if f.ms is not none %} · {{ f.ms }} ms{% endif %}</td></tr>
+  </table>
+  {% if f.response %}<pre>{{ f.response }}</pre>{% endif %}
+</div>
+{% else %}
+<p class="callout pass-note">Every call returned the expected status.</p>
+{% endfor %}
+{% if s.failed > s.failures | length %}<p class="small muted">{{ s.failures | length }} of {{ s.failed }} failed calls shown in detail; every call is listed in Appendix B and in <code>results.jsonl</code>.</p>{% endif %}
+{{ findings(s) }}
+{% endif %}
+
+<!-- ============================== 5 CONTRACT ============================== -->
+{% set s = m.contract %}
+{{ section_head("contract", 5, "Contract tests (Schemathesis)", s,
+   "Schemathesis reads the OpenAPI description of the API and generates valid and invalid requests for every operation, then checks generic rules: no server errors, only declared status codes and content types, bodies that match the schema, invalid input rejected. It covers breadth automatically; section 4 covers business rules.") }}
+{% if s.status == "not_run" or not s.has_data %}{{ no_content(s) }}{% else %}
+<table class="kv">
+  <tr><th>Schemathesis</th><td>{{ s.version }}</td></tr>
+  <tr><th>Phases</th><td>{{ s.phases }}</td></tr>
+  <tr><th>Checks</th><td><code>{{ s.checks }}</code> (+ custom checks from <code>quality/schemathesis/hooks.py</code>)</td></tr>
+  <tr><th>Generated test cases</th><td>{{ s.cases | num }}</td></tr>
+  <tr><th>Operations tested</th><td>{{ s.operations_tested }} of {{ s.operations_total }}</td></tr>
+  <tr><th>Seed</th><td><code>{{ s.seed }}</code> (fixed, so every failure can be reproduced)</td></tr>
+</table>
+
+{% set ec = s.endpoint_coverage %}
+{% if ec %}
+<h2>Endpoint coverage</h2>
+<div class="three-col">
+  <div class="mini neutral"><div class="mini-value">{{ ec.spec_operations }}</div><div class="mini-label">operations in the OpenAPI spec</div></div>
+  <div class="mini {{ 'pass' if ec.by_schemathesis == ec.spec_operations else 'warn' }}"><div class="mini-value">{{ ec.by_schemathesis }} / {{ ec.spec_operations }}</div><div class="mini-label">exercised by Schemathesis</div></div>
+  <div class="mini {{ 'neutral' if ec.by_scenarios is none else ('pass' if ec.by_scenarios == ec.spec_operations else 'warn') }}"><div class="mini-value">{{ "—" if ec.by_scenarios is none else ec.by_scenarios ~ " / " ~ ec.spec_operations }}</div><div class="mini-label">exercised by the scenarios (section 4)</div></div>
+</div>
+{% if ec.uncovered %}<p><strong>Not exercised by any test:</strong> {% for op in ec.uncovered %}<code>{{ op }}</code>{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+{% endif %}
+
+<h2>Failure types</h2>
+{% if s.failure_types %}
+<table class="data compact">
+  <thead><tr><th>Code</th><th>Failure</th><th>Severity</th><th class="r">Count</th><th>Operations</th></tr></thead>
+  <tbody>{% for f in s.failure_types %}<tr><td><code>{{ f.code }}</code></td><td>{{ f.title }}</td><td>{{ f.severity }}</td><td class="r">{{ f.count }}</td><td class="small">{% for op in f.operations %}<code>{{ op }}</code>{{ ", " if not loop.last }}{% endfor %}</td></tr>{% endfor %}</tbody>
+</table>
+{% if s.codes_explainable %}<p class="small muted">Run <code>schemathesis explain &lt;code&gt;</code> for what a failure code means.</p>{% endif %}
+{% else %}<p class="callout pass-note">No check failed.</p>{% endif %}
+{% if s.run_errors %}<div class="callout fail-note"><strong>Errors during the run:</strong> {% for e in s.run_errors %}{{ e }}{{ "; " if not loop.last }}{% endfor %}</div>{% endif %}
+
+<h2>Operations</h2>
+<table class="data compact">
+  <thead><tr><th>Operation</th><th>Status</th></tr></thead>
+  <tbody>{% for op, st in s.operations %}<tr><td><code>{{ op }}</code></td><td>{{ badge(st) }}</td></tr>{% endfor %}</tbody>
+</table>
+
+{% if s.failures %}
+<h2>Failures</h2>
+{% for f in s.failures %}
+<div class="call"><div class="call-head">{{ badge("fail") }} <code>{{ f.operation }}</code> — {{ f.codes }}</div>
+{% if f.curl %}<p class="small"><strong>Reproduce:</strong></p><pre>{{ f.curl }}</pre>{% endif %}
+<pre>{{ f.detail }}</pre></div>
+{% endfor %}
+{% endif %}
+{{ findings(s) }}
+{% endif %}
+
+<!-- ============================== 6 PERFORMANCE ============================== -->
+{% set s = m.performance %}
+{{ section_head("performance", 6, "Performance (JMeter)", s,
+   "Baseline measures response times with almost no contention; load measures them with the expected number of concurrent users. Each run starts on a freshly wiped database and a freshly started backend. The first seconds of each run are discarded (JIT compilation, connection pool warm-up). Mandatory metrics are marked ●.") }}
+{% if s.status == "not_run" or not s.has_data %}{{ no_content(s) }}{% else %}
+{% if s.quick %}<div class="callout warn-note"><strong>Quick run (PERF_QUICK=1):</strong> short runs to check the setup. These numbers are not meaningful.</div>{% endif %}
+<table class="data compact">
+  <thead><tr><th>Scenario</th><th>Users</th><th>Ramp-up</th><th>Warm-up + measured</th><th>Think time</th><th>Purpose</th></tr></thead>
+  <tbody>{% for row in s.scenarios %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+<p class="small"><strong>Request mix:</strong> {{ s.mix }}</p>
+
+<h2>Results</h2>
+<table class="data">
+  <thead><tr><th>Metric</th><th class="r"><span class="swatch s1"></span>Baseline</th><th class="r"><span class="swatch s2"></span>Load</th></tr></thead>
+  <tbody>{% for x in s.metrics %}<tr class="{{ 'mandatory' if x.mandatory }}"><td>{% if x.mandatory %}<span class="dot">●</span>{% endif %}{{ x.name }}</td><td class="r">{{ x.baseline }}</td><td class="r strong">{{ x.load }}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="small muted">Percentiles use the nearest-rank method on the samples after warm-up. Throughput = samples ÷ length of the measured window. Error rate = share of samples JMeter marked unsuccessful (HTTP status ≥ 400 or a failed assertion).</p>
+
+<h2>Acceptance</h2>
+<table class="data compact">
+  <thead><tr><th>Criterion</th><th class="r">Threshold</th><th class="r">Measured</th><th>Status</th></tr></thead>
+  <tbody>{% for name, thr, val, st in s.acceptance %}<tr><td>{{ name }}</td><td class="r muted">{{ thr }}</td><td class="r strong">{{ val }}</td><td>{{ badge(st) }}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="small">Degradation: <strong>{{ s.degradation.value }}</strong> = {{ s.degradation.formula }}.</p>
+
+<figure class="chart">
+  <figcaption>p95 response time over the run</figcaption>
+  {{ charts.p95_over_time | safe }}
+  <p class="caption">Each point is the p95 of the requests that started in one {{ s.timeseries.interval_s }}-second window. The shaded area is the warm-up of both runs (the load ramp-up happens inside it) and is not part of the statistics. Gaps are windows without requests.</p>
+</figure>
+
+<figure class="chart">
+  <figcaption>p95 response time by endpoint</figcaption>
+  {{ charts.p95_by_endpoint | safe }}
+</figure>
+<table class="data compact">
+  <thead><tr><th>Endpoint</th><th class="r">Share</th><th class="r">Baseline p95</th><th class="r">Load p95</th><th class="r">Load avg</th><th class="r">Load errors</th></tr></thead>
+  <tbody>{% for e in s.endpoints %}<tr><td><code>{{ e.label }}</code></td><td class="r">{{ e.share }}</td><td class="r">{{ e.baseline_p95_ms }} ms</td><td class="r strong">{{ e.load_p95_ms }} ms</td><td class="r">{{ e.load_avg_ms }} ms</td><td class="r">{{ e.load_err }}</td></tr>{% endfor %}</tbody>
+</table>
+
+<h2>Errors by status code (load)</h2>
+{% if s.errors_by_code %}
+<table class="data compact">
+  <thead><tr><th>Code</th><th class="r">Count</th><th>Message</th></tr></thead>
+  <tbody>{% for code, n, note in s.errors_by_code %}<tr><td><code>{{ code }}</code></td><td class="r">{{ n }}</td><td>{{ note }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="callout pass-note">No failed requests after the warm-up.</p>{% endif %}
+{{ findings(s) }}
+{% endif %}
+
+<!-- ============================== 7 SONAR ============================== -->
+{% set s = m.sonar %}
+{{ section_head("sonar", 7, "Static analysis (SonarQube)", s,
+   "SonarQube reads the source without running it. Cyclomatic complexity counts independent paths through the code; cognitive complexity estimates how hard it is to read. Maintainability is rated A–E from the technical-debt ratio (estimated fix time ÷ estimated development time; A ≤ 5%).") }}
+{% if s.status == "not_run" or not s.has_data %}{{ no_content(s) }}{% else %}
+{% if s.ratings %}
+<div class="three-col">
+  {% for name, grade, note in s.ratings %}
+  <div class="rating"><div class="grade g{{ grade }}">{{ grade }}</div><div><div class="rating-name">{{ name }}</div><div class="small muted">{{ note }}</div></div></div>
+  {% endfor %}
+</div>
+{% endif %}
+<p>Quality gate: {{ badge("pass" if s.quality_gate == "Passed" else "fail") }} <strong>{{ s.quality_gate }}</strong> · project <code>{{ s.project_key }}</code></p>
+{% if s.failed_conditions %}
+<table class="data compact">
+  <thead><tr><th>Failed gate condition</th><th class="r">Actual</th><th class="r">Limit</th></tr></thead>
+  <tbody>{% for c in s.failed_conditions %}<tr><td><code>{{ c.metric }}</code></td><td class="r bad">{{ c.actual }}</td><td class="r">{{ c.comparator }} {{ c.threshold }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+<table class="data">
+  <thead><tr><th>Measure</th><th class="r">Value</th><th>Meaning</th></tr></thead>
+  <tbody>{% for name, value, note in s.measures %}<tr><td>{{ name }}</td><td class="r strong">{{ value }}</td><td class="muted">{{ note }}</td></tr>{% endfor %}</tbody>
+</table>
+
+{% if s.complex_classes %}
+<h2>Most complex files</h2>
+<table class="data compact">
+  <thead><tr><th>File</th><th class="r">Cyclomatic</th><th class="r">Cognitive</th></tr></thead>
+  <tbody>{% for name, cc, cog in s.complex_classes %}<tr><td><code>{{ name }}</code></td><td class="r">{{ cc }}</td><td class="r">{{ cog }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+<h2>Open issues{% if s.issues_total is not none %} ({{ s.issues_total }}, most severe first){% endif %}</h2>
+{% if s.top_issues %}
+<table class="data compact">
+  <thead><tr><th>Severity</th><th>Rule</th><th>Location</th><th>Message</th></tr></thead>
+  <tbody>{% for sev, rule, loc, msg in s.top_issues %}<tr><td>{{ sev }}</td><td><code>{{ rule }}</code></td><td><code>{{ loc }}</code></td><td>{{ msg }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="callout pass-note">No open issues.</p>{% endif %}
+{{ findings(s) }}
+{% endif %}
+
+<!-- ============================== 8 MUTATION ============================== -->
+{% set s = m.mutation %}
+{{ section_head("mutation", 8, "Mutation testing (PIT)", s,
+   "Extra metric (requirement 4.5). PIT makes small changes to the compiled code — flips a comparison, removes a call, changes a return value — and reruns the unit tests. A mutant the tests detect is killed; one they miss survived. Coverage proves code ran; the mutation score shows the tests would notice if it were wrong.") }}
+{% if s.status == "not_run" or not s.has_data %}{{ no_content(s) }}{% else %}
+{% set t = s.totals %}
+<div class="three-col">
+  <div class="mini {{ s.status }}"><div class="mini-value">{{ s.score | pct }}</div><div class="mini-label">mutation score (threshold {{ s.threshold | pct(0) }})</div></div>
+  <div class="mini neutral"><div class="mini-value">{{ s.test_strength | pct }}</div><div class="mini-label">test strength (covered mutants only)</div></div>
+  <div class="mini neutral"><div class="mini-value">{{ t.generated }}</div><div class="mini-label">mutants generated</div></div>
+</div>
+<table class="data compact">
+  <thead><tr><th>Outcome</th><th class="r">Mutants</th><th class="r">Share</th></tr></thead>
+  <tbody>
+    {% for label, key in [("Killed", "killed"), ("Timed out (counts as detected)", "timed_out"), ("Survived", "survived"), ("No coverage", "no_coverage"), ("Other (memory/run errors, non-viable)", "other")] if t[key] or key != "other" %}
+    <tr><td>{{ label }}</td><td class="r">{{ t[key] }}</td><td class="r">{{ (t[key] / t.generated) | pct }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="small muted">{{ s.convention }}</p>
+
+<h2>By package</h2>
+<table class="data compact">
+  <thead><tr><th>Package</th><th class="r">Score</th></tr></thead>
+  <tbody>{% for name, score in s.packages %}<tr><td><code>{{ name }}</code></td><td class="r {{ 'low' if score < s.threshold }}">{{ score | pct(0) }}</td></tr>{% endfor %}</tbody>
+</table>
+
+<h2>Mutants the tests missed</h2>
+{% if s.survivors %}
+<table class="data compact">
+  <thead><tr><th>Class</th><th class="r">Line</th><th>Mutator</th><th>What changed</th></tr></thead>
+  <tbody>{% for cls, line, mut, desc in s.survivors %}<tr><td><code>{{ cls }}</code></td><td class="r">{{ line }}</td><td>{{ mut }}</td><td>{{ desc }}</td></tr>{% endfor %}</tbody>
+</table>
+{% if s.survivors_total > s.survivors | length %}<p class="small muted">{{ s.survivors | length }} of {{ s.survivors_total }} shown; all are in <code>backend/target/pit-reports/index.html</code>.</p>{% endif %}
+{% else %}<p class="callout pass-note">Every mutant was detected.</p>{% endif %}
+{{ findings(s) }}
+{% endif %}
+
+<!-- ============================== 9 REVIEWS ============================== -->
+{% set s = m.reviews %}
+{{ section_head("reviews", 9, "Review process", s,
+   "A process metric: how much of the merged code was reviewed by a second person. Branch protection enforces one approval, so anything below 100% means the rule was bypassed.") }}
+{% if s.status == "not_run" or not s.has_data %}{{ no_content(s) }}{% else %}
+<p class="small"><strong>Definition:</strong> {{ s.definition }} Repository <code>{{ s.repo }}</code>, period {{ s.period }}.</p>
+{% if s.merged %}
+<div class="three-col">
+  <div class="mini {{ s.status }}"><div class="mini-value">{{ s.reviewed_ratio | pct(0) }}</div><div class="mini-label">{{ s.reviewed }} of {{ s.merged }} merged PRs reviewed</div></div>
+  <div class="mini neutral"><div class="mini-value">{{ s.median_hours_to_merge }} h</div><div class="mini-label">median time from opening to merge</div></div>
+  <div class="mini neutral"><div class="mini-value">{{ s.avg_comments }}</div><div class="mini-label">comments per PR (average)</div></div>
+</div>
+<table class="data compact">
+  <thead><tr><th class="r">PR</th><th>Title</th><th class="r">Approvals</th><th class="r">Hours to merge</th><th class="r">Comments</th></tr></thead>
+  <tbody>{% for n, title, appr, hours, comments in s.prs %}<tr class="{{ 'fail-row' if not appr }}"><td class="r">#{{ n }}</td><td>{{ title }}</td><td class="r">{{ appr }}</td><td class="r">{{ hours }}</td><td class="r">{{ comments }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="callout neutral">No pull requests were merged in this period.</div>{% endif %}
+<p class="small muted">Limitation: an approval without real reading counts the same as a careful review.</p>
+{% endif %}
+
+<!-- ============================== APPENDICES ============================== -->
+<h1 id="env" class="appendix-h">Appendix A — Environment and tool versions</h1>
+{% if m.environment.machine %}
+<h2>Machine</h2>
+<table class="kv">{% for k, v in m.environment.machine %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+<h2>Tools</h2>
+<table class="kv">{% for k, v in m.environment.tools %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+<p class="small muted">JMeter, the backend and MySQL run on the same machine, so absolute performance numbers are only comparable between runs on this machine.</p>
+{% else %}<div class="callout neutral">No environment information (quality/output/env.json is missing).</div>{% endif %}
+
+<h1 id="calls" class="appendix-h">Appendix B — Integration call log</h1>
+{% if m.call_log %}
+<p class="small muted">All {{ m.call_log_total }} calls. Request and response bodies are in <code>quality/output/integration/results.jsonl</code>.</p>
+<table class="data compact log">
+  <thead><tr><th class="r">#</th><th>Group</th><th>Method</th><th>Path</th><th class="r">Expected</th><th class="r">Actual</th><th class="r">ms</th><th></th></tr></thead>
+  <tbody>
+  {% for id, group, method, path, exp, act, ms in m.call_log %}
+    <tr class="{{ 'fail-row' if exp != act }}"><td class="r">{{ id }}</td><td>{{ group }}</td><td><code>{{ method }}</code></td><td><code>{{ path }}</code></td>
+      <td class="r">{{ exp }}</td><td class="r {{ 'bad' if exp != act }}">{{ act }}</td><td class="r">{{ ms }}</td><td>{{ badge("pass" if exp == act else "fail") }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="callout neutral">The integration stage did not run.</div>{% endif %}
+</body>
+</html>

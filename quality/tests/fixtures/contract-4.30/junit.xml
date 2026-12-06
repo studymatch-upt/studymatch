@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites errors="0" failures="2" skipped="0" tests="4" time="0.775463">
+  <testsuite name="schemathesis" hostname="vm" errors="0" failures="2" skipped="0" tests="4" time="0.775463">
+    <testcase name="POST /api/course-units" time="0.312387">
+      <failure type="failure">1. Test Case ID: F6kEbD
+
+- Custom check failed: `problem_detail_shape`
+
+    problem detail is missing title
+
+[400] Bad Request:
+
+    `{"status": 400}`
+
+Reproduce with:
+
+    curl -X POST http://localhost:8080/api/course-units</failure>
+      <failure type="failure">1. Test Case ID: sfywuY
+
+- Server error
+
+- Undocumented HTTP status code
+
+    Received: 500
+    Documented: 201, 400
+
+[500] Internal Server Error:
+
+    `{"error": "boom"}`
+
+Reproduce with:
+
+    curl -X POST -H 'Content-Type: application/json' -d '{"code": "0", "name": "0"}' http://localhost:8080/api/course-units</failure>
+    </testcase>
+    <testcase name="GET /api/course-units" time="0.013802" />
+    <testcase name="GET /api/course-units/{id}" time="0.080692">
+      <failure type="failure">1. Test Case ID: ysn3aa
+
+- Custom check failed: `problem_detail_shape`
+
+    problem detail is missing title
+
+[404] Not Found:
+
+    `{"status": 404}`
+
+Reproduce with:
+
+    curl -X TRACE http://localhost:8080/api/course-units/-9223372036854775808</failure>
+    </testcase>
+    <testcase name="Stateful tests" time="0.368583" />
+  </testsuite>
+</testsuites>

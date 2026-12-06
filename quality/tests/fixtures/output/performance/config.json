@@ -1,0 +1,18 @@
+{
+  "quick": false,
+  "think_ms": 1000,
+  "warmup_s": 30,
+  "mix": "40% GET /students \u00b7 25% GET /profile \u00b7 15% GET /projects \u00b7 10% PUT /questionnaire \u00b7 5% POST /students \u00b7 5% GET /course-units",
+  "runs": {
+    "baseline": {
+      "users": 1,
+      "rampup_s": 1,
+      "measured_s": 60
+    },
+    "load": {
+      "users": 20,
+      "rampup_s": 30,
+      "measured_s": 90
+    }
+  }
+}

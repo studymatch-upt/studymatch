@@ -1,0 +1,54 @@
+{
+  "paging": {
+    "pageIndex": 1,
+    "pageSize": 10,
+    "total": 3
+  },
+  "components": [
+    {
+      "key": "k1",
+      "name": "ProfileCalculator.java",
+      "path": "src/main/java/com/qs/groupmatcher/service/profile/ProfileCalculator.java",
+      "measures": [
+        {
+          "metric": "complexity",
+          "value": "22"
+        },
+        {
+          "metric": "cognitive_complexity",
+          "value": "17"
+        }
+      ]
+    },
+    {
+      "key": "k2",
+      "name": "StudentService.java",
+      "path": "src/main/java/com/qs/groupmatcher/service/StudentService.java",
+      "measures": [
+        {
+          "metric": "complexity",
+          "value": "18"
+        },
+        {
+          "metric": "cognitive_complexity",
+          "value": "12"
+        }
+      ]
+    },
+    {
+      "key": "k3",
+      "name": "ProjectService.java",
+      "path": "src/main/java/com/qs/groupmatcher/service/ProjectService.java",
+      "measures": [
+        {
+          "metric": "complexity",
+          "value": "16"
+        },
+        {
+          "metric": "cognitive_complexity",
+          "value": "11"
+        }
+      ]
+    }
+  ]
+}
