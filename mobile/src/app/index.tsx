@@ -7,6 +7,7 @@ import { BrandMark } from '@/components/BrandMark';
 import { EntryHeader } from '@/components/EntryHeader';
 import { Screen } from '@/components/Screen';
 import { DemoAccountPanel } from '@/features/student/DemoAccountPanel';
+import { TeacherEntry } from '@/features/management/TeacherEntry';
 import { useAdminSession } from '@/features/admin/AdminSession';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidth, radius, spacing } from '@/theme/tokens';
@@ -27,7 +28,7 @@ export default function WelcomeScreen() {
           <AppText variant="title" accessibilityRole="header">Explorar StudyMatch</AppText>
           <AppText tone="secondary">Escolhe um aluno de teste para ver os dados académicos reais do backend.</AppText>
         </View>
-        <DemoAccountPanel />
+        <DemoAccountPanel /><TeacherEntry /><AppButton title="Projetos existentes · servidor" variant="outline" onPress={() => router.push('/official-projects')} />
         <AppButton title="Explorar Administrador · demo" variant="secondary" onPress={() => startPreview('admin@demo.studymatch.pt')} />
         <AppButton title="Ir para o Login" variant="outline" onPress={() => router.push('/login')} />
         <AppText variant="caption" tone="secondary">O painel é demonstrativo e não autentica uma conta.</AppText>

@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { adminError } from './adminApi';
 import { searchUsers, type AdminUser } from './adminModel';
 import { useAdmin } from './AdminProvider';
-import { AdminAvatar, AdminNotice, AdminPage, adminStyles as ui, ResourceState } from './AdminUI';
+import { AdminAvatar, AdminListRow, AdminNotice, AdminPage, adminStyles as ui, ResourceState } from './AdminUI';
 import { addSelectedUnit, assignmentDraft, buildAssignments, removeSelectedUnit, teacherFields, teacherUnitCount, type AssignmentDraft } from './teacherModel';
 
 export function TeacherList({ query }: { query: string }) {
@@ -19,7 +19,14 @@ export function TeacherList({ query }: { query: string }) {
   const [unitId, setUnitId] = useState('all');
   const users = searchUsers(teachers.items, 'TEACHER', query).filter((teacher) => mode !== 'demo' || unitId === 'all' || preview.assignments.some((assignment) => assignment.teacherId === teacher.id && assignment.unitId === unitId));
   return <><AppButton title="Adicionar professor" onPress={() => router.push('/admin/teacher/edit')} /><AppSelect label="Filtrar por cadeira lecionada" value={mode === 'demo' ? unitId : 'all'} onChange={setUnitId} disabled={mode !== 'demo'} options={[{ value: 'all', label: mode === 'demo' ? 'Todas as cadeiras' : 'Associações ainda indisponíveis' }, ...units.items.map((unit) => ({ value: unit.id, label: unit.name }))]} />
-    <ResourceState resource={teachers} empty="Sem professores"><AppText variant="caption" tone="secondary">{users.length} resultados</AppText>{users.length ? users.map((teacher) => <AppCard key={teacher.id} style={ui.stack}><View style={ui.row}><AdminAvatar name={teacher.name} /><View style={ui.flex}><AppText variant="heading">{teacher.name}</AppText><AppText variant="caption" tone="secondary">{teacher.email}</AppText></View></View><AppText variant="caption" tone="secondary">{mode === 'demo' ? `Cadeiras que leciona — ${teacherUnitCount(preview.assignments, teacher.id)} · demonstração` : 'Número de cadeiras associadas indisponível.'}</AppText><AppText variant="caption" tone="secondary">Estado da conta: não disponibilizado.</AppText><AppButton title="Ver professor" size="sm" variant="secondary" onPress={() => router.push({ pathname: '/admin/teacher/[id]', params: { id: teacher.id } })} /></AppCard>) : <EmptyState title="Sem resultados" description="Experimenta outro nome, email ou cadeira." />}</ResourceState>
+    <ResourceState resource={teachers} empty="Sem professores">
+      {users.length ? users.map((teacher) => (
+        <AdminListRow key={teacher.id} name={teacher.name} subtitle={teacher.email}
+          onPress={() => router.push({ pathname: '/admin/teacher/[id]', params: { id: teacher.id } })}>
+          {mode === 'demo' && <AppText variant="caption" tone="secondary">Cadeiras associadas · {teacherUnitCount(preview.assignments, teacher.id)}</AppText>}
+        </AdminListRow>
+      )) : <EmptyState title="Sem resultados" description="Experimenta outro nome, email ou cadeira." />}
+    </ResourceState>
   </>;
 }
 export function AdminTeacherDetail() {
@@ -54,6 +61,7 @@ function TeacherForm({ initial }: { initial?: AdminUser }) {
   const [error, setError] = useState('');
   const saving = useRef(false);
   const selected = draft[academicYear] ?? [];
+  const availableUnits = units.items.filter((unit) => !selected.includes(unit.id));
   function changeSelection(next: string[]) { setDraft((current) => ({ ...current, [academicYear]: next })); setReview(false); setError(''); }
   function add() { try { changeSelection(addSelectedUnit(selected, pending, units.items)); setPending(''); } catch (cause) { setError(adminError(cause, 'teacher')); } }
   function validate() { const fields = teacherFields({ name, email }, mode === 'demo' ? preview.users : [], mode === 'demo' ? initial?.id : undefined); buildAssignments(initial?.id ?? 'draft', draft, units.items); return fields; }
@@ -68,9 +76,9 @@ function TeacherForm({ initial }: { initial?: AdminUser }) {
     } catch (cause) { saving.current = false; setError(adminError(cause, 'teacher')); }
   }
   return <><AppInput label="Nome completo" value={name} onChangeText={(text) => { setName(text); setReview(false); }} maxLength={120} autoCapitalize="words" /><AppInput label="Email institucional" value={email} onChangeText={(text) => { setEmail(text); setReview(false); }} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-    <AppCard style={ui.stack}><AppText variant="heading">Cadeiras que leciona — {selected.length}</AppText><AppText variant="caption" tone="secondary">Seleção por ano letivo. Uma cadeira pode ter vários professores. A associação oficial ainda não está disponível.</AppText><AppSelect label="Ano letivo da associação" value={academicYear} options={yearOptions} onChange={(year) => { setAcademicYear(year); setPending(''); setReview(false); }} />
-      <ResourceState resource={units} empty="Sem cadeiras para associar"><AppSelect label="Escolher cadeira" value={pending} onChange={setPending} disabled={!academicYear} options={units.items.filter((unit) => !selected.includes(unit.id)).map((unit) => ({ value: unit.id, label: `${unit.code} · ${unit.name}` }))} /><AppButton title="Adicionar" size="sm" variant="secondary" disabled={!pending || !academicYear} onPress={add} /></ResourceState>
-      {selected.map((id) => <View key={id} style={ui.stack}><AppText variant="label">{units.items.find((unit) => unit.id === id)?.name ?? 'Cadeira indisponível'}</AppText><AppButton title="Remover cadeira" accessibilityLabel={`Remover ${units.items.find((unit) => unit.id === id)?.name ?? 'cadeira'}`} size="sm" variant="outline" onPress={() => changeSelection(removeSelectedUnit(selected, id))} /></View>)}
+    <AppCard style={ui.stack}><AppText variant="heading">Cadeiras que leciona — {selected.length}</AppText><AppText variant="caption" tone="secondary">Escolhe o ano letivo e adiciona uma cadeira de cada vez.</AppText><AppSelect label="Ano letivo da associação" value={academicYear} options={yearOptions} onChange={(year) => { setAcademicYear(year); setPending(''); setReview(false); }} />
+      <ResourceState resource={units} empty="Sem cadeiras para associar"><AppSelect label="Escolher cadeira" value={pending} onChange={setPending} disabled={!academicYear || !availableUnits.length} options={availableUnits.map((unit) => ({ value: unit.id, label: `${unit.code} · ${unit.name}` }))} /><AppButton title="Adicionar" size="sm" variant="secondary" disabled={!pending || !academicYear} onPress={add} /></ResourceState>
+      {selected.map((id) => <View key={id} style={ui.spread}><AppText variant="label" style={ui.flex}>{units.items.find((unit) => unit.id === id)?.name ?? 'Cadeira indisponível'}</AppText><AppButton title="Remover" accessibilityLabel={`Remover ${units.items.find((unit) => unit.id === id)?.name ?? 'cadeira'}`} size="sm" variant="outline" onPress={() => changeSelection(removeSelectedUnit(selected, id))} /></View>)}
       {!!Object.values(draft).flat().length && <AppText variant="caption" tone="secondary">Total no rascunho: {new Set(Object.values(draft).flat()).size} cadeiras distintas em {Object.values(draft).filter((ids) => ids.length).length} anos letivos.</AppText>}
     </AppCard>
     <AdminNotice message={error} />{mode === 'api' && <AdminNotice message="A criação e edição de professores e as associações a cadeiras ainda não estão disponíveis no servidor. Os dados preparados aqui não serão guardados." />}

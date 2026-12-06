@@ -1,4 +1,5 @@
-import { competencies, type Competency } from '../student/questionnaire.ts';
+import { deriveSpecialty, specialtyLabels } from '../student/specialty.ts';
+import { type Competency } from '../student/questionnaire.ts';
 
 export type AdminRole = 'STUDENT' | 'TEACHER' | 'ADMIN';
 export type AcademicWeights = Partial<Record<Competency, number>>;
@@ -13,10 +14,13 @@ export function searchUsers(users: AdminUser[], role: AdminRole, query: string) 
   const search = query.trim().toLocaleLowerCase('pt-PT');
   return users.filter((user) => user.role === role && `${user.name} ${user.email}`.toLocaleLowerCase('pt-PT').includes(search));
 }
-const specialtyNames: Record<Competency, string> = { PROGRAMMING: 'Desenvolvimento', MATHEMATICS_AND_LOGIC: 'Análise e Algoritmos', DATABASES: 'Dados', DESIGN_AND_UX: 'Design UX/UI', COMMUNICATION: 'Comunicação', ORGANISATION_AND_LEADERSHIP: 'Gestão e Coordenação' };
 export function principalSpecialty(scores: AcademicWeights, unknown: Competency[] = []) {
-  const ranked = competencies.map(({ key }, order) => ({ key, order, score: scores[key] })).filter((item): item is { key: Competency; order: number; score: number } => !unknown.includes(item.key) && typeof item.score === 'number' && Number.isFinite(item.score) && item.score >= 0 && item.score <= 100).sort((a, b) => b.score - a.score || a.order - b.order);
-  return ranked[0] ? { label: specialtyNames[ranked[0].key], tied: ranked[1]?.score === ranked[0].score } : null;
+  const { primary, secondary, tied } = deriveSpecialty(scores, unknown);
+  return primary ? {
+    label: specialtyLabels[primary.key],
+    complementary: secondary ? specialtyLabels[secondary.key] : null,
+    tied,
+  } : null;
 }
 export function createAdminPreview() {
   const users: AdminUser[] = [
