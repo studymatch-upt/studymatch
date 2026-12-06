@@ -108,18 +108,21 @@ Why these choices:
 - **Maven Wrapper** — everyone builds with the same Maven version (`./mvnw`), without installing Maven.
 - **Business logic in plain Java** (`ProfileCalculator`, `CompetencyMatchingStrategy`) — unit-tested without database or web layer.
 
-## 5. Sprint 2 status at delivery
+
+## 5. Sprint 3 status at delivery (v1.0.0)
 
 | Done | Next |
 |---|---|
-| Student information: create, list (search, filter, sort), view, update | Delete student |
-| Academic history: course units with competency weights, grades with repeated attempts | Average of all attempts (teacher's suggestion, 19 Oct) |
-| Cold-start questionnaire (18 statements in the app, 6 values in the API) | Send the app questionnaire to the API (today it stays on the device) |
-| Competency profile (`ProfileCalculator`) and `GET /api/students/{id}/profile` | Configurable parameters and questionnaire in the database (#13) |
-| Mobile app: demo students (Carla, Diogo), profile radar and bars, origin indicator, add grade | Login and roles (Spring Security) |
-| 114 backend tests + 15 mobile tests, all passing | Remove Flyway: Hibernate creates the whole schema, demo users move to the seeder · weighted matching |
+| Automatic group formation: groups of 4 or 5, competency-based matching (weighted score + snake distribution + coverage check) | Automatic swaps to fix coverage gaps (today they are reported) |
+| Configurable competency weights per project (team-defined feature) | Average of all attempts in the academic score |
+| Group generations: regenerate after data changes and consult previous results | Authentication and roles (Spring Security) |
+| Explanation of each group: averages, balance vs. other groups, what each student brings | Send the app questionnaire to the API |
+| Demo dataset with 23 students (`demo` profile) | Configurable parameters and questionnaire in the database (#13) |
+| Security assessment (OWASP ZAP + Postman) and security headers fix | Rate limiting |
+| Quality metrics (JaCoCo, SonarQube), integration tests (Postman) and performance tests (JMeter) | |
 
-Demo data (loaded on startup): six course units (AM, AED, BD, LAM, QS, GP) and two demo students — **Carla Mendes** (questionnaire + grades, scenario A) and **Diogo Ferreira** (questionnaire only, cold start, scenario B).
+Demo data: six course units (AM, AED, BD, LAM, QS, GP), Carla Mendes and Diogo Ferreira (Sprint 2 scenarios) and, with the `demo` profile, the 23-student project **Sprint 3 · Trabalho de Qualidade de Software** — see [docs/sprint3-generations-api.md](docs/sprint3-generations-api.md).
+
 
 ---
 
@@ -153,6 +156,16 @@ On first start, Flyway creates the initial tables, project weights and generatio
 | `./mvnw verify` | backend | Tests + JaCoCo coverage report in `target/site/jacoco/index.html` |
 | `node --experimental-strip-types --test src/features/student/*.test.mjs` | mobile | 15 tests: questionnaire, profile, grades, API client |
 | `npm run typecheck` · `npm run lint` | mobile | TypeScript and ESLint |
+
+### Quality, integration, performance and security
+
+| What | Where |
+|---|---|
+| Matching strategy (design and justification) | [docs/sprint3-matching-strategy.md](docs/sprint3-matching-strategy.md) |
+| Security assessment (OWASP ZAP + manual Postman tests, before/after the fix) | [docs/sprint3-security.md](docs/sprint3-security.md) · collection in [security/](security/) |
+| Postman integration tests (collection + Newman reports) | [postman/](postman/) · reports in [docs/postman/](docs/postman/) |
+| JMeter performance tests (baseline + load) | plan in [quality/jmeter/plan.jmx](quality/jmeter/plan.jmx) · analysis in [docs/sprint3-quality-analysis.md §8](docs/sprint3-quality-analysis.md) |
+| Quality metrics (JaCoCo, SonarQube, PIT), summary and improvements | [docs/sprint3-quality-analysis.md](docs/sprint3-quality-analysis.md) §9–§11 · pipeline: `quality/run-quality.sh` ([tutorial](docs/quality/pipeline-tutorial.md)) |
 
 ## 8. Code structure
 
