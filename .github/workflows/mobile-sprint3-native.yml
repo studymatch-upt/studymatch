@@ -1,0 +1,77 @@
+name: Validate StudyMatch mobile generations
+on:
+  push:
+    branches: [validation/mobile-sprint3-phase2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: sprint3-test-root
+          MYSQL_DATABASE: group_matcher
+          MYSQL_USER: group_matcher
+          MYSQL_PASSWORD: group_matcher
+        ports: [3306:3306]
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Package backend
+        working-directory: backend
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw -B -DskipTests package; then exit 0; fi
+            sleep $((attempt * 3))
+          done
+          mvn -B -DskipTests package
+      - name: Install and verify mobile
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          node --test src/features/admin/*.test.mjs src/features/student/*.test.mjs src/features/management/*.test.mjs
+      - name: Expo Doctor
+        working-directory: mobile
+        continue-on-error: true
+        run: npm run doctor
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise the teacher journey in native Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash .github/mobile-sprint3-native.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-sprint3-diagnostics
+          path: |
+            ${{ runner.temp }}/studymatch-demo-backend.log
+            ${{ runner.temp }}/studymatch-metro.log
+            ${{ runner.temp }}/studymatch-android.png
+            ${{ runner.temp }}/studymatch-matching-pending.png
+            ${{ runner.temp }}/studymatch-matching-result.png
