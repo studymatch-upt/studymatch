@@ -36,7 +36,12 @@ jobs:
         run: git restore --source 95dc80a29818536936264dec8ae20d92fa28742a --worktree backend
       - name: Package backend
         working-directory: backend
-        run: ./mvnw -B -DskipTests package
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw -B -DskipTests package; then exit 0; fi
+            sleep $((attempt * 3))
+          done
+          mvn -B -DskipTests package
       - name: Install and verify mobile
         working-directory: mobile
         run: |
