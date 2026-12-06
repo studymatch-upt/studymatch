@@ -1,6 +1,14 @@
 package com.qs.groupmatcher.model;
 
+import com.qs.groupmatcher.service.profile.Competency;
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.MapKeyColumn;
+import jakarta.persistence.MapKeyEnumerated;
+import org.hibernate.annotations.MapKeyJdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -17,6 +25,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.EnumMap;
+import java.util.Map;
 
 @Entity
 @Table(name = "project")
@@ -45,6 +55,23 @@ public class Project {
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("number ASC")
     private List<ProjectGroup> groups = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "project_competency_weight", joinColumns = @JoinColumn(name = "project_id"))
+    @MapKeyColumn(name = "competency", length = 40)
+    @MapKeyEnumerated(EnumType.STRING)
+    @MapKeyJdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "weight", nullable = false)
+    private Map<Competency, Double> competencyWeights = new EnumMap<>(Competency.class);
+
+    public void setCompetencyWeights(Map<Competency, Double> weights) {
+        competencyWeights.clear();
+        competencyWeights.putAll(weights);
+    }
+
+    public Map<Competency, Double> getCompetencyWeights() {
+        return Collections.unmodifiableMap(competencyWeights);
+    }
 
     protected Project() {
         // for JPA

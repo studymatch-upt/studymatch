@@ -1,6 +1,7 @@
 package com.qs.groupmatcher.controller;
 
 import com.qs.groupmatcher.dto.CreateProjectRequest;
+import com.qs.groupmatcher.dto.ProjectWeightsRequest;
 import com.qs.groupmatcher.dto.ProjectDetailResponse;
 import com.qs.groupmatcher.dto.ProjectSummaryResponse;
 import com.qs.groupmatcher.service.ProjectService;
@@ -11,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -35,6 +37,11 @@ public class ProjectController {
     @GetMapping
     public List<ProjectSummaryResponse> listForTeacher(@RequestParam Long teacherId) {
         return projectService.listProjectsForTeacher(teacherId);
+    }
+
+    @PutMapping("/{id}/weights")
+    public ProjectDetailResponse updateWeights(@PathVariable Long id, @RequestBody ProjectWeightsRequest request) {
+        return projectService.updateWeights(id, request.competencyWeights());
     }
 
     @GetMapping("/{id}")

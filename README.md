@@ -192,6 +192,15 @@ mobile/src
 | GET | `/api/students/{id}/profile` | Competency profile, questionnaire and academic weights |
 | POST · GET | `/api/projects` | Create a project and form groups · teacher's projects (Sprint 1) |
 | GET | `/api/projects/{id}` | Project with groups and members (Sprint 1) |
+| PUT | `/api/projects/{id}/weights` | Replace project competency weights |
+
+Project creation and weight replacement accept
+`"competencyWeights": {"DATABASES": 0.5, "PROGRAMMING": 0.3, "COMMUNICATION": 0.2}`.
+Omission or `null` selects equal weights. A supplied object must have at least one positive
+weight and contain only official competency keys and finite values between 0 and 1.
+The sum need not be 1. Unlisted dimensions have no weight in a custom configuration.
+An invalid value returns 400 or 422. Project detail returns the effective weights.
+
 
 `GET /api/students/{id}/profile` response:
 

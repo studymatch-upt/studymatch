@@ -11,6 +11,7 @@ import com.qs.groupmatcher.model.User;
 import com.qs.groupmatcher.repository.ProjectRepository;
 import com.qs.groupmatcher.repository.UserRepository;
 import com.qs.groupmatcher.service.grouping.GroupFormationStrategy;
+import com.qs.groupmatcher.service.profile.Competency;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -56,10 +57,19 @@ public class ProjectService {
                 normalizeDescription(request.description()),
                 request.groupSize(),
                 teacher);
+        project.setCompetencyWeights(ProjectWeights.validate(request.competencyWeights()));
         groupFormationStrategy.formGroups(students, request.groupSize())
                 .forEach(project::addGroup);
 
         return ProjectDetailResponse.from(projectRepository.save(project));
+    }
+
+    @Transactional
+    public ProjectDetailResponse updateWeights(Long id, Map<Competency, Double> weights) {
+        Project project = projectRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Project", id));
+        project.setCompetencyWeights(ProjectWeights.validate(weights));
+        return ProjectDetailResponse.from(project);
     }
 
     public ProjectDetailResponse getProject(Long id) {

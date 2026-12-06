@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.Map;
+import com.qs.groupmatcher.service.profile.Competency;
 
 /**
  * Payload for creating a project.
@@ -19,5 +21,10 @@ public record CreateProjectRequest(
         @Size(max = 2000) String description,
         @NotNull @Min(1) @Max(50) Integer groupSize,
         @NotNull Long teacherId,
-        @NotEmpty List<@NotNull Long> studentIds) {
+        @NotEmpty List<@NotNull Long> studentIds,
+        Map<Competency, Double> competencyWeights) {
+
+    public CreateProjectRequest(String name, String description, Integer groupSize, Long teacherId, List<Long> studentIds) {
+        this(name, description, groupSize, teacherId, studentIds, null);
+    }
 }
