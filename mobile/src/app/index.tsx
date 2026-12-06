@@ -25,13 +25,14 @@ export default function WelcomeScreen() {
       <View style={styles.demoContent}>
         <BrandMark size={56} />
         <View style={styles.demoCopy}>
-          <AppText variant="title" accessibilityRole="header">Explorar StudyMatch</AppText>
-          <AppText tone="secondary">Escolhe um aluno de teste para ver os dados académicos reais do backend.</AppText>
+          <AppText variant="title" accessibilityRole="header">StudyMatch</AppText>
+          <AppText tone="secondary">Modo de demonstração</AppText>
         </View>
-        <DemoAccountPanel /><TeacherEntry /><AppButton title="Projetos do professor · servidor" variant="outline" onPress={() => router.push('/official-projects')} />
-        <AppButton title="Explorar Administrador · demo" variant="secondary" onPress={() => startPreview('admin@demo.studymatch.pt')} />
+        <AppButton title="Projetos do professor · servidor" onPress={() => router.push('/official-projects')} />
+        <DemoAccountPanel />
+        <AppButton title="Entrar como administrador" variant="secondary" onPress={() => startPreview('admin@demo.studymatch.pt')} />
+        <TeacherEntry />
         <AppButton title="Ir para o Login" variant="outline" onPress={() => router.push('/login')} />
-        <AppText variant="caption" tone="secondary">O painel é demonstrativo e não autentica uma conta.</AppText>
       </View>
     </ScrollView>
   </Screen>;

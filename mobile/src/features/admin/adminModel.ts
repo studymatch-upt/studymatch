@@ -12,7 +12,7 @@ export const roleLabels: Record<AdminRole, string> = { STUDENT: 'Alunos', TEACHE
 export const capabilities = { adminList: false, courseCreate: true, courseUpdate: false, courseDelete: false, teacherCreate: false, teacherUpdate: false, teachingAssignments: false } as const;
 export function searchUsers(users: AdminUser[], role: AdminRole, query: string) {
   const search = query.trim().toLocaleLowerCase('pt-PT');
-  return users.filter((user) => user.role === role && `${user.name} ${user.email}`.toLocaleLowerCase('pt-PT').includes(search));
+  return users.filter((user) => user.role === role && `${user.name} ${user.email} ${user.studentNumber ?? ''}`.toLocaleLowerCase('pt-PT').includes(search));
 }
 export function principalSpecialty(scores: AcademicWeights, unknown: Competency[] = []) {
   const { primary, secondary, tied } = deriveSpecialty(scores, unknown);

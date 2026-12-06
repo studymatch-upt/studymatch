@@ -36,9 +36,8 @@ export type OfficialStudentData = {
   profile: ApiProfile;
 };
 
-export const demoStudentEmails = ['carla@school.test', 'diogo@school.test'] as const;
-export type DemoStudentEmail = typeof demoStudentEmails[number];
 const competencyKeys = new Set<string>(competencies.map(({ key }) => key));
+const isDemoStudent = ({ email }: ApiStudent) => /@(?:school|demo\.studymatch)\.test$/i.test(email);
 
 function apiBase() {
   const value = process.env.EXPO_PUBLIC_STUDYMATCH_API_URL?.trim().replace(/\/+$/, '');
@@ -166,15 +165,7 @@ function enrollment(value: unknown): ApiEnrollment {
 export async function getDemoStudents(): Promise<ApiStudent[]> {
   const data = await getJson('/api/students');
   if (!Array.isArray(data)) throw new Error('Lista de alunos inválida no backend.');
-  const students = data.map(student);
-  return demoStudentEmails.flatMap((email) => students.filter((item) => item.email.toLowerCase() === email));
-}
-
-export async function getDemoStudentByEmail(email: DemoStudentEmail): Promise<ApiStudent> {
-  const students = await getDemoStudents();
-  const selected = students.find((item) => item.email.toLowerCase() === email);
-  if (!selected) throw new Error(`A conta de teste ${email} não foi encontrada no backend.`);
-  return selected;
+  return data.map(student).filter(isDemoStudent).sort((a, b) => a.name.localeCompare(b.name, 'pt-PT'));
 }
 
 export async function getCourseUnits(): Promise<ApiCourseUnit[]> {
@@ -210,7 +201,7 @@ export async function getOfficialStudentData(studentId: number): Promise<Officia
     getJson(path), getJson(`${path}/questionnaire`), getStudentEnrollments(studentId), getJson(`${path}/profile`),
   ]);
   const selected = student(rawStudent);
-  if (selected.id !== studentId || !demoStudentEmails.some((email) => email === selected.email.toLowerCase())) {
+  if (selected.id !== studentId || !isDemoStudent(selected)) {
     throw new Error('O aluno selecionado já não corresponde ao catálogo demonstrativo.');
   }
   return {
