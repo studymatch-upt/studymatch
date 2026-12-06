@@ -29,7 +29,7 @@ export function OfficialGeneration({ generation, justGenerated, reduceMotion, on
     <AppCard style={styles.copy}>
       <AppText variant="heading" accessibilityRole="header">Geração {generation.id}</AppText>
       <AppText tone="secondary">{dateLabel(generation.generatedAt)}</AppText>
-      <AppText variant="label">{memberCount} {memberCount === 1 ? 'aluno' : 'alunos'} · {sizes.length} {sizes.length === 1 ? 'grupo' : 'grupos'}</AppText>
+      {!justGenerated && <AppText variant="label">{memberCount} {memberCount === 1 ? 'aluno' : 'alunos'} · {sizes.length} {sizes.length === 1 ? 'grupo' : 'grupos'}</AppText>}
       {!!sizes.length && <AppText tone="accent">{sizes.join(' + ')}</AppText>}
     </AppCard>
     <View style={styles.stack} onLayout={(event) => { offset.current = event.nativeEvent.layout.y; }}>

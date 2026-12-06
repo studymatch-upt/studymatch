@@ -92,7 +92,12 @@ export function OfficialProjectForm({ teacherId }: { teacherId: string }) {
 
   return (
     <StudentPage title="Criar projeto" subtitle={`Passo ${step + 1} de ${steps.length}`} detail backTo="/official-projects"
-      scrollRef={scroll} headerAccessory={<BrandMark size={39} />}>
+      scrollRef={scroll} headerAccessory={<BrandMark size={39} />} keyboardAware footer={!!teacherId && <View style={styles.footer}>
+        {step > 0 && <AppButton title="Anterior" variant="outline" disabled={saving} style={studentStyles.flex} onPress={() => goTo(step - 1)} />}
+        {step < 3
+          ? <AppButton title="Seguinte" style={studentStyles.flex} disabled={step === 1 && (!students || !students.length)} onPress={next} />
+          : <AppButton title="Criar projeto" style={studentStyles.flex} loading={saving} onPress={save} />}
+      </View>}>
       {!teacherId ? <EmptyState title="Seleciona um professor" description="Abre a lista de projetos e escolhe um professor." /> : <>
         <View style={styles.stepper} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {steps.map((label, index) => <View key={label} style={styles.step}>
@@ -166,12 +171,6 @@ export function OfficialProjectForm({ teacherId }: { teacherId: string }) {
           </Pressable>)}
         </AppCard>}
         {!!error && <AppText accessibilityLiveRegion="polite" style={{ color: colors.error.text }}>{error}</AppText>}
-        <View style={styles.footer}>
-          {step > 0 && <AppButton title="Anterior" variant="outline" disabled={saving} style={studentStyles.flex} onPress={() => goTo(step - 1)} />}
-          {step < 3
-            ? <AppButton title="Seguinte" style={studentStyles.flex} disabled={step === 1 && (!students || !students.length)} onPress={next} />
-            : <AppButton title="Criar projeto" style={studentStyles.flex} loading={saving} onPress={save} />}
-        </View>
       </>}
     </StudentPage>
   );
@@ -186,5 +185,5 @@ const styles = StyleSheet.create({
   list: { paddingVertical: 0 },
   row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.xs, gap: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   checkbox: { width: 23, height: 23, borderRadius: radius.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  footer: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm, marginTop: 'auto', paddingTop: spacing.sm },
+  footer: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm },
 });
