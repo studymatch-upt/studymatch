@@ -17,6 +17,7 @@ def adb(*args):
 
 def layout():
     try:
+        adb('shell', 'rm', '-f', '/sdcard/studymatch.xml')
         adb('shell', 'uiautomator', 'dump', '/sdcard/studymatch.xml')
         return list(ET.fromstring(adb('shell', 'cat', '/sdcard/studymatch.xml')).iter('node'))
     except (ET.ParseError, subprocess.SubprocessError):
@@ -57,7 +58,7 @@ def tap(label, scroll=False):
 
 
 def edit(project_path, value):
-    tap('Geração')
+    tap('Geração', scroll=True)
     tap('Editar pesos', scroll=True)
     tap('Peso de Programação', scroll=True)
     adb('shell', 'input', 'text', value)

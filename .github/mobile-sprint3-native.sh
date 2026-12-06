@@ -1,6 +1,6 @@
 set -euo pipefail
 output=$RUNNER_TEMP
-app_id=$(sed -n 's/.*applicationId "\([^"]*\)".*/\1/p' mobile/android/app/build.gradle | head -1)
+app_id=$(awk '/^[[:space:]]*applicationId[[:space:]]/ {gsub(/["\047]/, "", $2); print $2; exit}' mobile/android/app/build.gradle)
 test -n "$app_id"
 java -jar backend/target/group-matcher-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo > "$output/studymatch-demo-backend.log" 2>&1 &
 backend_pid=$!

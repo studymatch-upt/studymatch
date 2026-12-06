@@ -44,6 +44,10 @@ jobs:
           npm run typecheck
           npm run lint
           node --test src/features/admin/*.test.mjs src/features/student/*.test.mjs src/features/management/*.test.mjs
+      - name: Expo Doctor
+        working-directory: mobile
+        continue-on-error: true
+        run: npm run doctor
       - name: Build debug application
         working-directory: mobile
         env:
