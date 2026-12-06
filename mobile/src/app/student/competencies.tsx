@@ -9,6 +9,7 @@ import { selectCompetencyProfile } from '@/features/student/competencyProfile';
 import { useDemoSession } from '@/features/student/DemoSession';
 import { demoStudent } from '@/features/student/data';
 import { OfficialDataStatus } from '@/features/student/OfficialDataStatus';
+import { SpecialtyCard } from '@/features/student/SpecialtyCard';
 import { competencies } from '@/features/student/questionnaire';
 import { StudentIcon } from '@/features/student/StudentIcon';
 import { StudentPage, studentStyles } from '@/features/student/StudentPage';
@@ -31,6 +32,7 @@ export default function Competencies() {
 
   return <StudentPage detail compactHeader title="Competências">
     <OfficialDataStatus />
+    <SpecialtyCard link={false} />
     <AppCard style={styles.identityCard}>
       <View style={[styles.avatar, { backgroundColor: colors.surfaceRaised }]}><StudentIcon name="profile" color={colors.accentText} size={22} /></View>
       <View style={styles.identityCopy}>
