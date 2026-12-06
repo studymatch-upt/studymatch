@@ -1,17 +1,81 @@
-import { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
-import { StudentPage } from '@/features/student/StudentPage';
-import { AppSelect } from '@/components/AppSelect';
+import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { AppCard } from '@/components/AppCard';
+import { AppSelect } from '@/components/AppSelect';
 import { AppText } from '@/components/AppText';
+import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { adminError, listAdminTeachers } from '@/features/admin/adminApi';
 import type { AdminUser } from '@/features/admin/adminModel';
-import { listOfficialProjects, readOfficialProject, type OfficialProject } from '@/features/management/projectApi';
+import { listOfficialProjects, type OfficialProject } from '@/features/management/projectApi';
+import { StudentPage, studentStyles } from '@/features/student/StudentPage';
+
 export default function OfficialProjects() {
-  const router = useRouter(); const [teachers, setTeachers] = useState<AdminUser[]>([]); const [teacherId, setTeacherId] = useState(''); const [projects, setProjects] = useState<OfficialProject[]>([]); const [detail, setDetail] = useState<Awaited<ReturnType<typeof readOfficialProject>> | null>(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true); const [attempt, setAttempt] = useState(0);
-  useEffect(() => { let active = true; const load = teacherId ? listOfficialProjects(teacherId).then((value) => { if (active) setProjects(value); }) : listAdminTeachers().then((value) => { if (active) setTeachers(value); }); load.catch((cause) => { if (active) setError(adminError(cause)); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [teacherId, attempt]);
-  async function show(id: string) { setLoading(true); setError(''); try { setDetail(await readOfficialProject(id)); } catch (cause) { setError(adminError(cause)); } finally { setLoading(false); } }
-  return <StudentPage title="Projetos do servidor" detail><AppText tone="secondary">Consulta do modelo anterior. A API não indica elegibilidade, publicação, cadeira ou datas. Estes grupos não são apresentados como grupos definitivos do Aluno.</AppText><AppSelect disabled={loading} label="Professor devolvido pelo servidor" value={teacherId} options={teachers.map((teacher) => ({ value: teacher.id, label: teacher.name }))} onChange={(id) => { setTeacherId(id); setDetail(null); setProjects([]); setError(''); setLoading(true); }} />{loading && <LoadingState />}{!!error && <><AppText>{error}</AppText><AppButton title="Tentar novamente" onPress={() => { setLoading(true); setError(''); setAttempt(attempt + 1); }} /></>}{!loading && !error && !projects.length && <AppText tone="secondary">{teacherId ? 'Sem projetos deste professor.' : 'Seleciona um professor. Se a lista estiver vazia, não há professores disponíveis.'}</AppText>}{projects.map((project) => <AppCard key={project.id}><AppText variant="heading">{project.name}</AppText><AppText>{project.studentCount} alunos · {project.groupCount} grupos do modelo anterior</AppText><AppButton title="Consultar" disabled={loading} variant="secondary" onPress={() => show(project.id)} /></AppCard>)}{detail && <AppCard><AppText variant="heading">{detail.name}</AppText><AppText>{detail.teacher.name}</AppText><AppText>{detail.description}</AppText>{detail.groups.map((group) => <AppText key={group.id}>{group.name}: {group.members.map((member) => member.name).join(', ')}</AppText>)}</AppCard>}<AppButton title="Voltar" variant="outline" onPress={() => router.back()} /></StudentPage>;
+  const router = useRouter();
+  const [teachers, setTeachers] = useState<AdminUser[]>([]);
+  const [selection, setSelection] = useState({ teacherId: '' });
+  const { teacherId } = selection;
+  const [projects, setProjects] = useState<OfficialProject[]>([]);
+  const [error, setError] = useState('');
+  const [loadingTeachers, setLoadingTeachers] = useState(true);
+  const [loadingProjects, setLoadingProjects] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (teacherId) return;
+    let active = true;
+    listAdminTeachers().then((items) => {
+      if (active) setTeachers(items);
+    }).catch((cause) => {
+      if (active) setError(adminError(cause));
+    }).finally(() => {
+      if (active) setLoadingTeachers(false);
+    });
+    return () => { active = false; };
+  }, [teacherId, attempt]);
+
+  useFocusEffect(useCallback(() => {
+    const { teacherId } = selection;
+    if (!teacherId) return;
+    let active = true;
+    setLoadingProjects(true);
+    setError('');
+    listOfficialProjects(teacherId).then((items) => {
+      if (active) setProjects(items);
+    }).catch((cause) => {
+      if (active) setError(adminError(cause));
+    }).finally(() => {
+      if (active) setLoadingProjects(false);
+    });
+    return () => { active = false; };
+  }, [selection]));
+
+  const loading = loadingTeachers || loadingProjects;
+  return (
+    <StudentPage title="Projetos do professor" subtitle="Acesso de desenvolvimento com dados do servidor." detail backTo="/">
+      <AppSelect label="Professor" disabled={loadingTeachers} value={teacherId}
+        options={teachers.map((teacher) => ({ value: teacher.id, label: teacher.name }))}
+        onChange={(id) => { setSelection({ teacherId: id }); setProjects([]); setError(''); setLoadingProjects(true); }} />
+      {loading && <LoadingState message={loadingTeachers ? 'A carregar professores…' : 'A carregar projetos…'} />}
+      {!!error && <>
+        <AppText accessibilityLiveRegion="polite">{error}</AppText>
+        <AppButton title="Tentar novamente" onPress={() => {
+          setError('');
+          if (teacherId) setSelection({ teacherId });
+          else { setLoadingTeachers(true); setAttempt((value) => value + 1); }
+        }} />
+      </>}
+      {!loading && !error && !projects.length && <EmptyState title={teacherId ? 'Sem projetos' : 'Seleciona um professor'}
+        description={teacherId ? 'O servidor ainda não devolveu projetos para este professor.' : 'Escolhe o professor para consultar os seus projetos.'} />}
+      {projects.map((project) => (
+        <AppCard key={project.id} style={studentStyles.stack}>
+          <AppText variant="heading">{project.name}</AppText>
+          <AppText tone="secondary">{project.studentCount} {project.studentCount === 1 ? 'aluno' : 'alunos'} · {project.groupCount} {project.groupCount === 1 ? 'grupo' : 'grupos'}</AppText>
+          <AppButton title="Abrir projeto" accessibilityLabel={`Abrir projeto ${project.name}`} variant="secondary" disabled={loading}
+            onPress={() => router.push({ pathname: '/official-project/[id]', params: { id: project.id } })} />
+        </AppCard>
+      ))}
+    </StudentPage>
+  );
 }

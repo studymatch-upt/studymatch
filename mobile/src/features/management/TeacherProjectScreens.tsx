@@ -75,7 +75,7 @@ export function TeacherProjects() {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const list = projects.filter((project) => (filter === 'all' || (filter === 'open' || filter === 'closed' ? effectiveRegistration(project, now) === filter : project.stage === filter)) && project.name.toLocaleLowerCase('pt').includes(query.trim().toLocaleLowerCase('pt')));
-  return <ManagementPage title="Projetos" subtitle="Das inscrições à avaliação final."><AppButton title="Criar projeto" disabled={!__DEV__} onPress={() => router.push('/teacher/project/new')} /><AppInput label="Pesquisar projetos" value={query} onChangeText={setQuery} placeholder="Nome do projeto" />
+  return <ManagementPage title="Projetos" subtitle="Das inscrições à avaliação final."><AppButton title="Projetos do servidor" variant="secondary" onPress={() => router.push('/official-projects')} /><AppButton title="Criar projeto" disabled={!__DEV__} onPress={() => router.push('/teacher/project/new')} /><AppInput label="Pesquisar projetos" value={query} onChangeText={setQuery} placeholder="Nome do projeto" />
     <AppSelect label="Filtrar por estado" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'Todos' }, { value: 'draft', label: 'Rascunhos' }, { value: 'open', label: 'Inscrições abertas' }, { value: 'closed', label: 'Inscrições encerradas' }, { value: 'review', label: 'Grupos em revisão' }, { value: 'published', label: 'Grupos publicados' }, { value: 'completed', label: 'Concluídos' }]} />
     {list.length ? list.map((project) => <ProjectCard key={project.id} project={project} />) : <EmptyState title="Sem projetos nesta lista" description="Escolhe outro filtro ou cria um projeto demonstrativo." />}
   </ManagementPage>;

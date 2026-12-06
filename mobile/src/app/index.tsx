@@ -28,7 +28,7 @@ export default function WelcomeScreen() {
           <AppText variant="title" accessibilityRole="header">Explorar StudyMatch</AppText>
           <AppText tone="secondary">Escolhe um aluno de teste para ver os dados académicos reais do backend.</AppText>
         </View>
-        <DemoAccountPanel /><TeacherEntry /><AppButton title="Projetos existentes · servidor" variant="outline" onPress={() => router.push('/official-projects')} />
+        <DemoAccountPanel /><TeacherEntry /><AppButton title="Projetos do professor · servidor" variant="outline" onPress={() => router.push('/official-projects')} />
         <AppButton title="Explorar Administrador · demo" variant="secondary" onPress={() => startPreview('admin@demo.studymatch.pt')} />
         <AppButton title="Ir para o Login" variant="outline" onPress={() => router.push('/login')} />
         <AppText variant="caption" tone="secondary">O painel é demonstrativo e não autentica uma conta.</AppText>

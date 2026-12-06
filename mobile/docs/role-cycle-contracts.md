@@ -1,5 +1,18 @@
 # Sprint 3 — ciclo entre papéis e contratos
 
+## Gerações oficiais do professor
+
+A partir da entrada de desenvolvimento, abre **Projetos do professor · servidor**. Seleciona o professor devolvido pela API e abre um projeto. A seleção de identidade é de desenvolvimento. O login de produção segue o percurso existente.
+
+1. Em **Alunos**, confirma os elegíveis devolvidos pelo detalhe do projeto.
+2. Em **Geração**, edita e guarda os pesos. Podes repor os pesos iguais do servidor e guardar pesos cujo total difira de 100%.
+3. Gera grupos e abre um grupo para consultar membros e a explicação oficial. No projeto do perfil `demo`, o backend distribui 23 alunos em grupos de 5, 5, 5, 4 e 4.
+4. Altera novamente os pesos, volta a gerar e abre a primeira entrada pelo identificador em **Histórico**. Aos membros históricos só se aplica a derivação de especialidades sobre `scores` da própria geração. Gerações anteriores à introdução de `scores` mantêm os membros e omitem especialidades.
+
+A integração utiliza `GET /api/projects?teacherId=…`, `GET /api/projects/{id}`, `PUT /api/projects/{id}/weights`, `POST /api/projects/{id}/generations`, `GET /api/projects/{id}/generations` e `GET /api/projects/{id}/generations/{generationId}`. Em caso de resposta de geração inconclusiva, consulta o histórico antes de repetir o pedido. O estado de publicação, pedidos de inscrição, datas e associações professor–cadeira dependem dos respetivos contratos.
+
+Para preparar a API de demonstração, consulta `docs/sprint3-generations-api.md` no PR #70. Configura `EXPO_PUBLIC_STUDYMATCH_API_URL` com o endereço acessível ao aparelho e executa `npm ci` e `npx expo start` em `mobile`.
+
 ## Entrega e fontes
 
 Issues #61 (especialidades) e #62 (ciclo), PRs encadeados sobre Admin #60. O checkout original continua intacto, com trabalho local anterior. O Professor foi recuperado seletivamente desse trabalho: **não foi copiado o algoritmo antigo de formação**, o armazenamento AsyncStorage antigo ou a gestão Admin duplicada. Só mobile foi alterado. Sem merge.
