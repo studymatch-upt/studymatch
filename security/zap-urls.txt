@@ -1,0 +1,12 @@
+http://localhost:8080/api/students
+http://localhost:8080/api/students?search=carla
+http://localhost:8080/api/students/3
+http://localhost:8080/api/students/3/profile
+http://localhost:8080/api/students/3/enrollments
+http://localhost:8080/api/students/3/questionnaire
+http://localhost:8080/api/course-units
+http://localhost:8080/api/course-units/1
+http://localhost:8080/api/users?role=STUDENT
+http://localhost:8080/api/projects?teacherId=1
+http://localhost:8080/api/projects/1
+http://localhost:8080/actuator/health
