@@ -152,6 +152,16 @@ export async function readOfficialProject(id: string) {
   return decodeProject(await requestJson(`/api/projects/${apiId(id)}`, { method: 'GET' }), id);
 }
 
+export async function createOfficialProject(project: {
+  name: string; description: string; teacherId: string; studentIds: string[]; competencyWeights: CompetencyValues | null;
+}) {
+  const raw = await requestJson('/api/projects', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...project, teacherId: Number(apiId(project.teacherId)), studentIds: project.studentIds.map((id) => Number(apiId(id))) }),
+  });
+  return decodeProject(raw, identifier(object(raw).id));
+}
+
 export async function saveProjectWeights(id: string, competencyWeights: CompetencyValues | null) {
   const raw = await requestJson(`/api/projects/${apiId(id)}/weights`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ competencyWeights }),

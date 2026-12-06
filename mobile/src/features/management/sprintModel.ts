@@ -16,6 +16,14 @@ export type AgendaEvent = { projectId: string; projectName: string; unitId: stri
 export const projectStageLabels: Record<ProjectStage, string> = { draft: 'Rascunho', active: 'Projeto ativo', review: 'Grupos em revisão', published: 'Grupos publicados', completed: 'Concluído' };
 export const registrationLabels: Record<RegistrationStage, string> = { unpublished: 'Por abrir', open: 'Inscrições abertas', closed: 'Inscrições encerradas' };
 
+export function syncPresentationDay(deliveryAt: string, presentationAt: string) {
+  const day = new Date(deliveryAt);
+  const time = new Date(presentationAt);
+  if (!Number.isFinite(day.getTime()) || !Number.isFinite(time.getTime())) return presentationAt;
+  time.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
+  return time.toISOString();
+}
+
 export function validateProjectDetails(project: SprintProject, unitIds: string[]) {
   if (!project.name.trim() || project.name.trim().length > 120 || !project.description.trim()) throw new Error('Preenche o nome (até 120 caracteres) e a descrição.');
   if (!unitIds.includes(project.unitId)) throw new Error('Escolhe uma cadeira associada ao professor.');

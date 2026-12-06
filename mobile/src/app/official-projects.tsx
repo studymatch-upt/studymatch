@@ -53,10 +53,11 @@ export default function OfficialProjects() {
 
   const loading = loadingTeachers || loadingProjects;
   return (
-    <StudentPage title="Projetos do professor" subtitle="Acesso de desenvolvimento com dados do servidor." detail backTo="/">
+    <StudentPage title="Projetos do professor" subtitle="Projetos do servidor · modo de demonstração" detail backTo="/">
       <AppSelect label="Professor" disabled={loadingTeachers} value={teacherId}
         options={teachers.map((teacher) => ({ value: teacher.id, label: teacher.name }))}
         onChange={(id) => { setSelection({ teacherId: id }); setProjects([]); setError(''); setLoadingProjects(true); }} />
+      {!!teacherId && <AppButton title="Criar projeto" onPress={() => router.push({ pathname: '/official-project/new', params: { teacherId } })} />}
       {loading && <LoadingState message={loadingTeachers ? 'A carregar professores…' : 'A carregar projetos…'} />}
       {!!error && <>
         <AppText accessibilityLiveRegion="polite">{error}</AppText>
