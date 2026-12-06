@@ -1,0 +1,6 @@
+# quality/.venv:  python3 -m venv quality/.venv && quality/.venv/bin/pip install -r quality/requirements.txt
+weasyprint>=68        # HTML -> PDF (needs pango: sudo apt install libpango-1.0-0 libpangoft2-1.0-0)
+jinja2>=3.1           # report template
+schemathesis>=4.30,<5 # contract stage (4.31+ needs Python 3.11; Mint 21 / Ubuntu 22.04 has 3.10 -> 4.30.1)
+pytest>=8             # tests of the report pipeline (quality/tests)
+shellcheck-py>=0.10   # optional: shellcheck for the stage scripts

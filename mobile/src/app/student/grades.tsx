@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { AppButton } from '@/components/AppButton';
 import { AppCard } from '@/components/AppCard';
 import { AppInput } from '@/components/AppInput';
@@ -106,11 +106,16 @@ export default function GradesScreen() {
     try {
       const input = validateGradeInput({ courseUnitCode: selectedUnit?.code ?? '', grade, academicYear, attempt }, catalog, official.enrollments);
       setFormError(null);
-      Alert.alert('Confirmar nota', `${official.student.name}\n${selectedUnit?.name}\n${formatGrade(input.grade)} valores · ${input.academicYear}/${String((input.academicYear + 1) % 100).padStart(2, '0')} · tentativa ${input.attempt}`, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Adicionar nota', onPress: () => void saveGrade() },
-      ]);
-    } catch (error) {
+           const summary = `${official.student.name}\n${selectedUnit?.name}\n${formatGrade(input.grade)} valores · ${input.academicYear}/${String((input.academicYear + 1) % 100).padStart(2, '0')} · tentativa ${input.attempt}`;
+      if (Platform.OS === 'web') {
+        // Alert.alert does nothing in the browser; use the browser's own confirm box.
+        if (window.confirm(`Confirmar nota\n\n${summary}`)) void saveGrade();
+      } else {
+        Alert.alert('Confirmar nota', summary, [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Adicionar nota', onPress: () => void saveGrade() },
+        ]);
+      }    } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Verifica os dados da nota.');
     }
   }

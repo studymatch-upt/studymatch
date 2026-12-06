@@ -1,0 +1,139 @@
+{
+  "schemathesis_version": "4.35.0",
+  "command": "st run /openapi.json --app fakeapi:app --checks all --max-examples 20 --seed 42 --report junit,json --report-dir out",
+  "seed": 42,
+  "started_at": "2026-12-06T10:17:22.509897+00:00",
+  "running_time": 1.2636758980000309,
+  "stop_reason": "completed",
+  "complete": true,
+  "exit_code": 1,
+  "operations": {
+    "total": 3,
+    "selected": 3,
+    "tested": 3,
+    "errored": 0,
+    "skipped": 0,
+    "skip_reasons": []
+  },
+  "phases": {
+    "examples": {
+      "status": "skip",
+      "skip_reason": null
+    },
+    "coverage": {
+      "status": "failure",
+      "skip_reason": null
+    },
+    "fuzzing": {
+      "status": "failure",
+      "skip_reason": null
+    },
+    "stateful": {
+      "status": "failure",
+      "skip_reason": null
+    }
+  },
+  "test_cases": {
+    "generated": 265,
+    "with_failures": 3,
+    "unique_failures": 4,
+    "without_checks": 0,
+    "errored": 0
+  },
+  "failures": [
+    {
+      "type": "ServerError",
+      "code": "ST101",
+      "title": "Server error",
+      "severity": "critical",
+      "count": 1,
+      "operations": [
+        "POST /api/course-units"
+      ]
+    },
+    {
+      "type": "CustomFailure",
+      "code": "ST901",
+      "title": "Custom check failed: `problem_detail_shape`",
+      "severity": "medium",
+      "count": 2,
+      "operations": [
+        "GET /api/course-units/{id}",
+        "POST /api/course-units"
+      ]
+    },
+    {
+      "type": "UndefinedStatusCode",
+      "code": "ST103",
+      "title": "Undocumented status code",
+      "severity": "medium",
+      "count": 1,
+      "operations": [
+        "POST /api/course-units"
+      ]
+    }
+  ],
+  "errors": [],
+  "baseline": null,
+  "filtered": 0,
+  "warnings": {
+    "missing_auth": [],
+    "base_url_mismatch": [],
+    "missing_test_data": [],
+    "validation_mismatch": [],
+    "missing_deserializer": [],
+    "unused_openapi_auth": [],
+    "unsupported_regex": [],
+    "method_not_allowed": [],
+    "constants_extraction": [],
+    "unmatched_filter": [],
+    "unresolvable_reference": [],
+    "unsupported_field": [],
+    "low_valid_rate": [],
+    "rate_limited": [],
+    "not_served": [],
+    "dictionary_mismatch": []
+  },
+  "valid_rates": {
+    "GET /api/course-units": {
+      "coverage": {
+        "accepted": 1,
+        "unreachable": 0,
+        "conflicts": 0,
+        "rejected": 0
+      },
+      "fuzzing": {
+        "accepted": 1,
+        "unreachable": 0,
+        "conflicts": 0,
+        "rejected": 0
+      }
+    },
+    "GET /api/course-units/{id}": {
+      "coverage": {
+        "accepted": 0,
+        "unreachable": 1,
+        "conflicts": 0,
+        "rejected": 0
+      },
+      "fuzzing": {
+        "accepted": 22,
+        "unreachable": 2,
+        "conflicts": 0,
+        "rejected": 0
+      }
+    },
+    "POST /api/course-units": {
+      "fuzzing": {
+        "accepted": 9,
+        "unreachable": 0,
+        "conflicts": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "auth": {
+    "reauth_count": 0,
+    "reauth_broke": false
+  }
+}

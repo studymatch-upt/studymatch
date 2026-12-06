@@ -1,0 +1,45 @@
+{
+  "repo": "studymatch-upt/studymatch",
+  "since": "2026-11-06T09:00:00+00:00",
+  "until": "2026-12-06T09:00:00+00:00",
+  "prs": [
+    {
+      "number": 10,
+      "title": "Student CRUD (2.1)",
+      "author": "mca",
+      "created_at": "2026-11-10T09:00:00Z",
+      "merged_at": "2026-11-11T03:00:00Z",
+      "approvals": 2,
+      "approvers": [
+        "a",
+        "b"
+      ],
+      "review_comments": 4,
+      "comments": 1
+    },
+    {
+      "number": 12,
+      "title": "Academic history (2.2)",
+      "author": "mca",
+      "created_at": "2026-11-12T09:00:00Z",
+      "merged_at": "2026-11-13T11:30:00Z",
+      "approvals": 1,
+      "approvers": [
+        "a"
+      ],
+      "review_comments": 6,
+      "comments": 1
+    },
+    {
+      "number": 14,
+      "title": "Hotfix README",
+      "author": "b",
+      "created_at": "2026-11-20T10:00:00Z",
+      "merged_at": "2026-11-20T11:00:00Z",
+      "approvals": 0,
+      "approvers": [],
+      "review_comments": 0,
+      "comments": 0
+    }
+  ]
+}

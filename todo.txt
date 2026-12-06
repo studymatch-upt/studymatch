@@ -1,0 +1,239 @@
+STUDYMATCH - BACKEND / MOBILE ALIGNMENT PLAN
+=============================================
+
+Team decisions this plan is based on:
+1. Questionnaire: 3 statements per competency (18 total). Backend owns the
+   questions; the calculator does the logic.
+2. Projects: mobile's model is correct (students browse and sign up); the
+   backend changes.
+3. Curricular year: mobile is correct (1-3).
+4. No authentication or login in the backend until the first demo.
+5. Smaller fields: mobile is correct; the backend changes.
+
+Note: the mobile app contradicts itself on the year. Registration offers years
+1-3, but the demo profile says "4.º ano". The registration form is taken as the
+real rule, since the demo text gets replaced by real data anyway.
+
+One rule for all of it: every endpoint the mobile app uses returns exactly the
+fields mobile already has, with the same names and the same lowercase status
+values (available, enrolled, active, completed). Mobile then only swaps data.ts
+for API calls. The endpoints the web app uses keep their current format, so the
+web frontend needs no changes.
+
+
+-----------------------------------------------------------------------------
+DECISION #4: NO LOGIN UNTIL THE DEMO
+-----------------------------------------------------------------------------
+
+Do identification, not authentication. The app finds out which student is using
+it by email, and nothing checks a password.
+
+- Login looks the student up by email (GET /api/students/by-email). The password
+  field stays on screen but is never sent.
+- Register calls the existing POST /api/students, also without the password.
+- Don't add a password column "for later". A password stored with no proper
+  handling is worse than having none, and it's the first thing a quality
+  reviewer would flag.
+- Keep it easy to swap later. Every student endpoint already takes {studentId}
+  in the path, and the mobile app keeps the session in one place (DemoSession).
+  When real login comes, it returns a token, and one backend filter checks that
+  the token's user matches {studentId}. No endpoint has to be redesigned.
+- Write it into the spec as a deliberate decision the team agreed on, limited to
+  before Demo 1, with the risk stated (anyone can act as any student) and the
+  plan for later. The disagreement is recorded properly that way, and if the
+  professor asks, the answer is already in the doc.
+
+
+-----------------------------------------------------------------------------
+BACKEND TO-DO (5 PRs, in this order)
+-----------------------------------------------------------------------------
+
+PR 1: groundwork, no behaviour change
+[ ] Move Competency to model. Replace its one questionnaireStatement with
+    mobile's title and description ("Programação", "Resolver problemas com
+    código.").
+[ ] Add ProfileSettings for the questionnaire-scale and alpha numbers (the
+    service/profile refactor).
+[ ] The existing tests pass unchanged.
+
+PR 2: 18-question questionnaire
+[ ] New Question enum in model with 18 constants, PROGRAMMING_1 to
+    ORGANISATION_AND_LEADERSHIP_3. Each has its competency, its position, and
+    the Portuguese text copied word for word from mobile's questionnaire.ts.
+    Put them in code, not in a table, for the same reason the seeder's comment
+    gives: Flyway runs before Hibernate creates the tables, so SQL can't fill a
+    table Hibernate creates.
+[ ] QuestionnaireAnswer: change competency to question, unique per
+    (student, question).
+[ ] GET /api/questionnaire returns
+    [{ key, title, description, questions: [{ code, text }] }]
+    - the same structure as mobile's competencies list.
+[ ] PUT /api/students/{id}/questionnaire takes
+    { "answers": { "PROGRAMMING_1": 4, ... } }
+    All 18 are required, each 1-5. Anything else gets a 400 with fieldErrors.
+[ ] GET /api/students/{id}/questionnaire returns
+    { completed, answers, averages: { "PROGRAMMING": 4.33, ... } }
+    The averages are what the Competências screen shows today, so mobile only
+    changes where the numbers come from.
+[ ] ProfileCalculator takes the 18 answers itself:
+    Q(c) = (average of that competency's answers - 1) / 4 x 100, as a decimal.
+[ ] ProfileResponse gets "overall": the average of the six scores, null while
+    any is unknown. That's the same rule the radar uses to decide whether to
+    draw.
+[ ] Seeder: Carla gets 3 on all 18 questions. Diogo gets his old value on all
+    three questions of each competency. The averages stay the same, so every
+    number in the tests and the design doc stays correct.
+[ ] Reset the database once (docker compose down -v). ddl-auto: update adds the
+    new question column but never drops the old required competency column, so
+    every insert would fail. Put this in the PR description so teammates do it
+    too.
+
+PR 3: student fields and the login lookup
+[ ] GET /api/students/by-email?email= matches the email exactly (ignoring case)
+    and returns the student or 404.
+[ ] StudentRequest: student number digits only (\d{1,20}), curricular year 1-3,
+    and a new optional degree (max 120 characters). Add degree to User and
+    StudentResponse.
+[ ] CourseUnitRequest: curricular year max 3 as well.
+[ ] A duplicate email or student number returns 409. Check it isn't a 500
+    today.
+[ ] Seeder: give the seeded students a student number, year and degree.
+    Otherwise, after logging in, mobile's profile tab shows empty fields.
+[ ] CORS for http://localhost:8081 (Expo in the browser). The native app
+    doesn't need it.
+
+PR 4: projects with sign-up
+[ ] Project gets area (optional), status (OPEN -> GROUPS_FORMED -> COMPLETED),
+    an optional link to a CourseUnit, and the set of students who signed up.
+[ ] Name the sign-up ProjectRegistration. "Enrollment" already means a grade in
+    a course unit.
+[ ] GET /api/students/{id}/projects?status=available|enrolled returns
+    [{ id, title, area, description, status }]
+    "available" = OPEN and not signed up. "enrolled" = signed up.
+[ ] GET /api/students/{id}/projects/{projectId} returns one of those, for the
+    detail screen.
+[ ] POST /api/projects/{id}/registrations with { studentId } returns 201.
+    It returns 409 if the student is already signed up or the project isn't
+    OPEN.
+    DELETE /api/projects/{id}/registrations/{studentId} returns 204.
+[ ] Teacher side: in POST /api/projects, studentIds becomes optional.
+    - Without it, the project is created OPEN.
+    - With it, the students are signed up and groups formed immediately,
+      exactly like today, so the web app keeps working.
+    POST /api/projects/{id}/groups forms groups from whoever signed up (status
+    becomes GROUPS_FORMED).
+    POST /api/projects/{id}/complete sets COMPLETED.
+[ ] Seed mobile's three example projects.
+
+PR 5: the student's groups
+[ ] GET /api/students/{id}/groups?status=active|completed returns
+    [{ id, title, course, members, status }]  (members = a count)
+    title = the project's title, course = its course unit's name, status comes
+    from the project: GROUPS_FORMED -> active, COMPLETED -> completed.
+[ ] GET /api/groups/{id} returns the same fields plus
+    teamMembers: [{ id, name }]
+    That way "members" means the count everywhere, which is how mobile uses it.
+[ ] Seed two groups that match mobile's examples.
+[ ] One question for the mobile dev: what are a group's title and course?
+    Mobile's own examples don't agree (group "Projeto de SD" vs project
+    "Sistemas Distribuídos"). The mapping above is a guess.
+
+Every PR needs integration tests for its new endpoints, including the 400, 404
+and 409 cases. The home screen counts come from PR 4 and PR 5, so they need no
+endpoint of their own.
+
+
+-----------------------------------------------------------------------------
+MOBILE TO-DO
+-----------------------------------------------------------------------------
+
+[ ] 1. API layer: the base URL comes from EXPO_PUBLIC_API_URL. Add a fetch
+       wrapper that turns the backend's error responses into errors with
+       fieldErrors. On a phone, the URL is the laptop's network IP. On the
+       Android emulator, it's 10.0.2.2.
+[ ] 2. The session stores the student's id.
+       - Login as aluno calls GET /students/by-email. A 404 shows
+         "Não encontrámos uma conta com este email".
+       - Register as aluno calls POST /api/students. A 409 means the email or
+         number is already used, and a 400 means field errors go under the
+         inputs.
+       - Neither call sends the password.
+[ ] 3. Student number input gets maxLength={20}. That's the only new rule.
+[ ] 4. Questionnaire: questions come from GET /api/questionnaire. The draft
+       stays saved on the phone, and "Concluir" sends the PUT. Whether it's
+       completed comes from the GET at login, not from a local flag. Delete
+       aggregateAnswers.
+[ ] 5. Competências: the averages come from the GET questionnaire call.
+[ ] 6. Home: the radar and Overall come from GET /students/{id}/profile.
+[ ] 7. Projects and Groups tabs and their detail screens: the PR 4 and PR 5
+       endpoints replace data.ts. IDs become numbers. The "Inscrições em breve"
+       card becomes a sign-up button.
+[ ] 8. Profile tab: name, degree, number and year come from
+       GET /students/{id}, with the year shown as "Xº ano". Then delete
+       data.ts.
+[ ] 9. Add an npm test script so the existing tests actually run.
+
+
+-----------------------------------------------------------------------------
+REWRITING THE SPEC
+-----------------------------------------------------------------------------
+
+There are three documents, and they disagree with each other and with the code.
+docs/sprint2-design-decisions.md is the spec. The README should summarise it
+and link to it, not repeat it. architecture-and-decisions.md in the Claude
+project is out of date.
+
+Earlier, the docs got flagged for describing unbuilt features as done. To avoid
+repeating that, update the spec first, in its own PR, and mark every new item
+"planned (PR n)". Change each to "done" as its PR merges. The team gets one
+reference right away, and the doc never claims more than the code does.
+
+docs/sprint2-design-decisions.md, section by section:
+
+  1  Scope         The slice is Mobile (Expo) -> API -> calculator -> MySQL.
+                   Add the student side of projects (browse, sign up, see your
+                   groups). Matching criteria stay out of scope.
+  2  Student info  Add degree. Student number is digits only (1-20). Year is
+                   1-3.
+  4  Competencies  The enum holds the display title and description. Questions
+                   are a separate 18-item Question enum.
+  5  Calculation   Q(c) uses the average of 3 answers. Invalid data now
+                   includes "fewer than 18 answers". Add the Overall rule.
+  6  Cold start    3 statements per competency, 18 questions. Rewrite the "One
+                   question per competency" reason: averaging three makes one
+                   misread statement count less, and it still takes about 2
+                   minutes. Questions come from the backend, and the draft
+                   stays on the device until it's submitted.
+  7  Confidence    The radar isn't "planned for later" anymore. It's on the
+                   mobile home screen.
+  NEW              Projects and groups: status flow, sign-up, how a group's
+                   status follows the project's, and how the web app's
+                   create-project still works.
+  NEW              Identification without authentication (until Demo 1): what
+                   it is, why, the risk, and the plan for later.
+  8  Demo data     Diogo's answers as three equal values per competency, the
+                   seeded students' numbers, years and degree, the demo
+                   projects and groups.
+  NEW              API contract: the endpoint lists above, in one place.
+  9  Testing       Add the endpoint integration tests and the mobile tests.
+  10 Not done      Remove the "Expo frontend" and "Login" rows. Login moves to
+                   the new section.
+
+README:
+  3.1  Remove "managed by the Admin". Competencies are a fixed enum for now.
+  3.2  3 statements, the new formula, and remove the preferred role or mark it
+       as planned.
+  3.4  "Calculated on every request" instead of "recalculated", and "evaluated"
+       instead of "completed" course units.
+  5    Status is Sprint 2, with the real done and next lists.
+  6    Add how to run mobile, and use ./mvnw.
+  8    Add mobile/, seed/ and the full model/ list.
+  9    Link to the spec's API section instead of keeping a second, outdated
+       copy.
+  10   "Flyway owns the schema, Hibernate only validates" is no longer true.
+       Now Flyway creates the base tables and seed users, Hibernate adds the
+       rest, and the Java seeder fills the demo data. The auth bullet links to
+       the new section.
+  11   Remove the four broken links (CONTRIBUTING.md, docs/tech-stack.md,
+       docs/use-cases.md, docs/cold-start-and-matching.md), or create those
+       files.

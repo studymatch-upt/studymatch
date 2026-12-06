@@ -1,0 +1,34 @@
+{
+  "_comment": "Pass/fail limits read by report/build_model.py. Keep coverage in sync with jacoco:check in backend/pom.xml. 'soft' limits give WARN instead of FAIL.",
+  "coverage": {
+    "LINE": 0.90,
+    "BRANCH": 0.80,
+    "METHOD": 0.95,
+    "CLASS": 0.95,
+    "exclusions": [
+      ["**/GroupMatcherApplication.class", "Spring Boot entry point; main() only calls SpringApplication.run"]
+    ]
+  },
+  "regression": {
+    "coverage_drop_pp": 1.0
+  },
+  "performance": {
+    "p95_ms": 500,
+    "error_rate": 0.01,
+    "degradation_ratio": 3.0,
+    "degradation_soft": true
+  },
+  "contract": {
+    "max_failures": 0
+  },
+  "sonar": {
+    "duplicated_lines_density": 3.0,
+    "maintainability_rating": "A"
+  },
+  "mutation": {
+    "score": 0.70
+  },
+  "reviews": {
+    "reviewed_ratio": 1.0
+  }
+}

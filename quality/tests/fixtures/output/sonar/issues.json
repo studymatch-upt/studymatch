@@ -1,0 +1,33 @@
+{
+  "total": 17,
+  "issues": [
+    {
+      "key": "a1",
+      "rule": "java:S3776",
+      "severity": "CRITICAL",
+      "component": "studymatch-backend:src/main/java/com/qs/groupmatcher/service/profile/ProfileCalculator.java",
+      "line": 58,
+      "message": "Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed."
+    },
+    {
+      "key": "a2",
+      "rule": "java:S1192",
+      "severity": "MAJOR",
+      "component": "studymatch-backend:src/main/java/com/qs/groupmatcher/service/StudentService.java",
+      "line": 41,
+      "message": "Define a constant instead of duplicating this literal \"Student\" 4 times."
+    },
+    {
+      "key": "a3",
+      "rule": "java:S1128",
+      "component": "studymatch-backend:src/test/java/com/qs/groupmatcher/service/EnrollmentServiceTest.java",
+      "message": "Remove this unused import 'java.util.Map'.",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ]
+    }
+  ]
+}

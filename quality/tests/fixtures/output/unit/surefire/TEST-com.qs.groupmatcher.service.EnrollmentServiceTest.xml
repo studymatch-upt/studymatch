@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="com.qs.groupmatcher.service.EnrollmentServiceTest" time="0.250" tests="4" errors="0" skipped="0" failures="1">
+  <properties><property name="java.version" value="21.0.5"/></properties>
+  <testcase name="addStoresTheResultAndFormatsTheAcademicYear" classname="com.qs.groupmatcher.service.EnrollmentServiceTest" time="0.21"></testcase>
+  <testcase name="addRejectsTheSameAttemptTwice" classname="com.qs.groupmatcher.service.EnrollmentServiceTest" time="0.02"></testcase>
+  <testcase name="updateGradeChangesOnlyTheGrade" classname="com.qs.groupmatcher.service.EnrollmentServiceTest" time="0.01"><failure message="expected: 16.5 but was: 16.0" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: 16.5 but was: 16.0
+	at com.qs.groupmatcher.service.EnrollmentServiceTest.updateGradeChangesOnlyTheGrade(EnrollmentServiceTest.java:42)</failure></testcase>
+  <testcase name="deleteRemovesTheEnrollment" classname="com.qs.groupmatcher.service.EnrollmentServiceTest" time="0.01"></testcase>
+</testsuite>

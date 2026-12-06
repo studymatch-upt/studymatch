@@ -1,0 +1,8 @@
+{
+  "stage": "integration",
+  "status": "failed",
+  "exit_code": 1,
+  "reason": "1 of 12 calls returned an unexpected status",
+  "started_at": "2026-12-06T09:40:00Z",
+  "finished_at": "2026-12-06T09:52:00Z"
+}
