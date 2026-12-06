@@ -1,1 +1,1 @@
-export { AdminCourses as default } from '@/features/admin/AdminScreens';
+export { AdminCourses as default } from '@/features/admin/CourseScreens';

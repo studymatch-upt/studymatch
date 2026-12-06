@@ -1,16 +1,17 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import type { ComponentRef, PropsWithChildren, ReactNode, Ref } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import type { Href } from 'expo-router';
 import { AppText } from '@/components/AppText';
 import { Screen } from '@/components/Screen';
 import { EntryHeader } from '@/components/EntryHeader';
 import { spacing } from '@/theme/tokens';
 
-export function StudentPage({ title, subtitle, detail = false, compactHeader = false, keyboardAware = false, headerAccessory, children }: PropsWithChildren<{ title: string; subtitle?: string; detail?: boolean; compactHeader?: boolean; keyboardAware?: boolean; headerAccessory?: ReactNode }>) {
+export function StudentPage({ title, subtitle, detail = false, compactHeader = false, keyboardAware = false, backTo = '/student', scrollRef, headerAccessory, children }: PropsWithChildren<{ title: string; subtitle?: string; detail?: boolean; compactHeader?: boolean; keyboardAware?: boolean; backTo?: Href; scrollRef?: Ref<ComponentRef<typeof ScrollView>>; headerAccessory?: ReactNode }>) {
   return (
     <Screen edges={detail ? undefined : ['top', 'left', 'right']}>
       <KeyboardAvoidingView style={styles.fill} enabled={keyboardAware} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets={!keyboardAware}>
-          {detail && <EntryHeader back backTo="/student" label="STUDYMATCH" />}
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets={!keyboardAware}>
+          {detail && <EntryHeader back backTo={backTo} label="STUDYMATCH" />}
           <View style={styles.headerRow}>
             <View style={styles.header}>
               <AppText variant={compactHeader ? 'heading' : 'title'} accessibilityRole="header">{title}</AppText>

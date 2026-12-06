@@ -31,6 +31,7 @@ test('decoders reject malformed IDs, wrong roles, malformed course dates and sco
   assert.throws(() => decodeUser({ id: 1, name: 'A', email: 'a@b.pt', role: 'STUDENT' }, 'TEACHER'));
   assert.throws(() => decodeCourseUnit({ id: 1, code: 'BD', name: 'Dados', curricularYear: 6, semester: 1, competencyWeights: {} }));
   assert.throws(() => decodeCourseUnit({ id: 1, code: 'BD', name: 'Dados', curricularYear: 2, semester: 1, competencyWeights: { DATABASES: 1.1 } }));
+  assert.throws(() => decodeCourseUnit({ id: 1, code: 'BD', name: 'Dados', curricularYear: 2, semester: 1, competencyWeights: { DATABASES: 0 } }));
 });
 test('HTTP errors distinguish academic deletion conflict, duplicate email, missing teacher and validation', () => {
   assert.match(adminError(new ApiHttpError(409), 'delete'), /registos académicos/);
@@ -50,9 +51,9 @@ test('search is role scoped and case insensitive; demo data is explicit and not 
   assert.ok(Object.values(units[0].competencyWeights).reduce((a, b) => a + b, 0) > 1);
 });
 test('student specialty uses official known scores with deterministic and honest ties', () => {
-  assert.equal(principalSpecialty({ DATABASES: 60.5, PROGRAMMING: 59.33 }).label, 'Dados');
+  assert.equal(principalSpecialty({ DATABASES: 60.5, PROGRAMMING: 59.33 }).label, 'Arquiteto de Dados');
   assert.equal(principalSpecialty({ PROGRAMMING: 75, COMMUNICATION: 75 }).tied, true);
   assert.equal(principalSpecialty({ PROGRAMMING: 100 }, ['PROGRAMMING']), null);
   assert.equal(principalSpecialty({ DATABASES: NaN }), null);
-  assert.equal(principalSpecialty({ DATABASES: 0 }).label, 'Dados');
+  assert.equal(principalSpecialty({ DATABASES: 0 }).label, 'Arquiteto de Dados');
 });
