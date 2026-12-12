@@ -27,7 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class Sprint3DemoSeeder {
 
-    public static final String PROJECT_NAME = "Sprint 3 · Trabalho de Qualidade de Software";
+    public static final String PROJECT_NAME = "Trabalho de Qualidade de Software";
+    public static final String TEACHER_EMAIL = "fatima.leal@demo.studymatch.test";
     private static final List<String> COURSE_CODES = List.of("AM", "AED", "BD", "LAM", "QS", "GP");
     private static final List<Competency> QUESTION_ORDER = List.of(
             Competency.PROGRAMMING, Competency.MATHEMATICS_AND_LOGIC, Competency.DATABASES,
@@ -59,23 +60,27 @@ public class Sprint3DemoSeeder {
 
     @Transactional
     public void seed() {
-        var teacher = users.findByEmailForUpdate("ana.teacher@school.test")
-                .filter(user -> user.hasRole(Role.TEACHER))
-                .orElseThrow(() -> new IllegalStateException("The Sprint 3 fixture requires the existing demo teacher"));
+        var teacher = users.findByEmailForUpdate(TEACHER_EMAIL)
+                .orElseGet(() -> users.save(new User("Fátima Leal", TEACHER_EMAIL, Role.TEACHER)));
+        if (!teacher.hasRole(Role.TEACHER)) {
+            throw new IllegalStateException("The Sprint 3 teacher email is already in use");
+        }
+        var rows = fixture().lines().skip(1).map(line -> line.split(";", -1)).toList();
+        var students = rows.stream().map(this::seedStudentAccount).toList();
         academicData.seed();
         List<Long> roster = new ArrayList<>();
-        for (String line : fixture().lines().skip(1).toList()) {
-            String[] row = line.split(";", -1);
-            User student = seedStudent(row);
+        for (int i = 0; i < students.size(); i++) {
+            var student = students.get(i);
+            seedStudentProfile(student, rows.get(i));
             roster.add(student.getId());
         }
         if (projects.findFirstByTeacherIdAndNameOrderByIdAsc(teacher.getId(), PROJECT_NAME).isEmpty()) {
             projectService.createProject(new CreateProjectRequest(PROJECT_NAME,
-                    "Qualidade de Software (QS). Turma de demonstração de 23 alunos.", null, teacher.getId(), roster));
+                    "Qualidade de Software (QS). Turma de demonstração de 23 alunos.", 5, teacher.getId(), roster));
         }
     }
 
-    private User seedStudent(String[] row) {
+    private User seedStudentAccount(String[] row) {
         int year = Integer.parseInt(row[3]);
         User student = users.findByEmail(row[2])
                 .orElseGet(() -> users.save(User.student(row[1], row[2], row[0], year)));
@@ -87,6 +92,10 @@ public class Sprint3DemoSeeder {
             int curricularYear = student.getCurricularYear() == null ? year : student.getCurricularYear();
             student.updateStudent(student.getName(), student.getEmail(), number, curricularYear);
         }
+        return student;
+    }
+
+    private void seedStudentProfile(User student, String[] row) {
         var currentAnswers = questionnaires.get(student.getId()).answers();
         if (currentAnswers.size() < Competency.values().length) {
             var completeAnswers = answers(row);
@@ -96,7 +105,6 @@ public class Sprint3DemoSeeder {
         if (enrollments.countByStudentId(student.getId()) == 0) {
             seedGrades(student, row);
         }
-        return student;
     }
 
     private void seedGrades(User student, String[] row) {
