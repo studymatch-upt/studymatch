@@ -89,6 +89,7 @@ function decodeProject(raw: unknown, id: string) {
   return {
     id,
     name: text(project.name),
+    groupSize: project.groupSize === undefined ? null : integer(project.groupSize),
     teacher: decodeUser(project.teacher, 'TEACHER'),
     description: typeof project.description === 'string' ? project.description : '',
     students: hasGenerations ? list(project.students, (student) => decodeUser(student, 'STUDENT')) : null,
@@ -153,7 +154,7 @@ export async function readOfficialProject(id: string) {
 }
 
 export async function createOfficialProject(project: {
-  name: string; description: string; teacherId: string; studentIds: string[]; competencyWeights: CompetencyValues | null;
+  name: string; description: string; teacherId: string; studentIds: string[]; competencyWeights: CompetencyValues | null; groupSize?: number;
 }) {
   const raw = await requestJson('/api/projects', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -183,6 +184,31 @@ export async function generateGroups(projectId: string): Promise<Generation> {
 
 export async function readGeneration(projectId: string, generationId: string): Promise<Generation> {
   return decodeGeneration(await requestJson(`/api/projects/${apiId(projectId)}/generations/${apiId(generationId)}`, { method: 'GET' }), projectId, generationId);
+}
+
+export async function readProjectGroups(projectId: string) {
+  const history = await listGenerations(projectId);
+  const current = history[0] ? await readGeneration(projectId, history[0].id) : null;
+  return { history, current };
+}
+
+type GenerationResult = { history: GenerationSummary[]; current: Generation; created: boolean };
+const pendingGenerations = new Map<string, Promise<GenerationResult>>();
+
+export function openOrGenerateGroups(projectId: string): Promise<GenerationResult> {
+  const pending = pendingGenerations.get(projectId);
+  if (pending) return pending;
+
+  const request = readProjectGroups(projectId).then(async ({ history, current }) => {
+    if (current) return { history, current, created: false };
+    const generated = await generateGroups(projectId);
+    return {
+      history: [{ id: generated.id, generatedAt: generated.generatedAt, groupCount: generated.groups.length }],
+      current: generated, created: true,
+    };
+  }).finally(() => pendingGenerations.delete(projectId));
+  pendingGenerations.set(projectId, request);
+  return request;
 }
 
 export function toWeightDraft(weights: CompetencyValues): WeightDraft {

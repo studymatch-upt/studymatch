@@ -1,5 +1,6 @@
 import type { Weights } from './model.ts';
 import { validateWeights, makeWeights } from './model.ts';
+import type { Generation } from './projectApi.ts';
 
 // Presentation contracts only. IDs are opaque; these are not HTTP endpoint definitions.
 export type ProjectStage = 'draft' | 'active' | 'review' | 'published' | 'completed';
@@ -11,10 +12,15 @@ export type SprintProject = {
   registrationDeadline: string; deliveryAt: string; presentationAt: string; location: string;
   weights: Weights; stage: ProjectStage; registration: RegistrationStage; approvedIds: string[];
   proposal: string[][]; evaluation?: ProjectEvaluation;
+  templateId?: string; officialId?: string; publication?: Generation;
 };
-export type AgendaEvent = { projectId: string; projectName: string; unitId: string; at: string; kind: 'delivery' | 'presentation'; location?: string };
+export type AgendaEvent = { projectId: string; projectName: string; unitId: string; at: string; kind: 'delivery' | 'presentation'; completed: boolean; location?: string };
 export const projectStageLabels: Record<ProjectStage, string> = { draft: 'Rascunho', active: 'Projeto ativo', review: 'Grupos em revisão', published: 'Grupos publicados', completed: 'Concluído' };
 export const registrationLabels: Record<RegistrationStage, string> = { unpublished: 'Por abrir', open: 'Inscrições abertas', closed: 'Inscrições encerradas' };
+
+export function effectiveRegistration(project: SprintProject, now: number): RegistrationStage {
+  return project.registration === 'open' && Date.parse(project.registrationDeadline) <= now ? 'closed' : project.registration;
+}
 
 export function syncPresentationDay(deliveryAt: string, presentationAt: string) {
   const day = new Date(deliveryAt);
@@ -67,6 +73,13 @@ export function validateEvaluation(project: SprintProject, grades: Record<string
   if (!members.length || Object.keys(grades).length !== members.length || members.some((id) => typeof grades[id] !== 'number' || !Number.isFinite(grades[id]) || grades[id] < 0 || grades[id] > 20)) throw new Error('Preenche uma nota entre 0 e 20 para todos os membros.');
 }
 
+export function completeProject(project: SprintProject): SprintProject {
+  if (project.stage !== 'published' || !project.proposal.length) {
+    throw new Error('Publica os grupos antes de concluir o projeto.');
+  }
+  return { ...project, stage: 'completed' };
+}
+
 export function evaluationDraft(project: SprintProject, mode: ProjectEvaluation['mode']): Record<string, string> {
   const evaluation = project.evaluation;
   if (!evaluation || evaluation.mode !== mode) return {};
@@ -109,8 +122,8 @@ export function agendaGroups(events: AgendaEvent[], allowedUnitIds: string[]) {
 
 export function projectEvents(projects: SprintProject[]): AgendaEvent[] {
   return projects.filter((project) => project.stage !== 'draft').flatMap((project) => [
-    { projectId: project.id, projectName: project.name, unitId: project.unitId, at: project.deliveryAt, kind: 'delivery' as const },
-    { projectId: project.id, projectName: project.name, unitId: project.unitId, at: project.presentationAt, kind: 'presentation' as const, location: project.location },
+    { projectId: project.id, projectName: project.name, unitId: project.unitId, at: project.deliveryAt, kind: 'delivery' as const, completed: project.stage === 'completed' },
+    { projectId: project.id, projectName: project.name, unitId: project.unitId, at: project.presentationAt, kind: 'presentation' as const, completed: project.stage === 'completed', location: project.location },
   ]);
 }
 

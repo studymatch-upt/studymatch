@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ActionConfirmation } from '@/components/ActionConfirmation';
+import { SegmentedControl } from '@/components/SegmentedControl';
+import { useTeacherPreview } from '@/features/management/TeacherPreviewProvider';
 import { AppBadge } from '@/components/AppBadge';
 import { AppButton } from '@/components/AppButton';
 import { AppCard } from '@/components/AppCard';
@@ -17,8 +20,10 @@ import { adminError, readStudentSpecialty } from './adminApi';
 import { principalSpecialty, roleLabels, searchUsers, type AdminRole, type AdminResource, type AdminUser } from './adminModel';
 import { useAdmin } from './AdminProvider';
 import { useAdminSession } from './AdminSession';
-import { AdminAvatar, AdminListRow, AdminMetric, AdminNotice, AdminPage, adminStyles as ui, ResourceState } from './AdminUI';
+import { AdminAvatar, AdminGrid, AdminTile, AdminMetric, AdminNotice, AdminPage, adminStyles as ui, ResourceState } from './AdminUI';
 import { TeacherList } from './TeacherScreens';
+import { assertAccountDeletion } from './demoDependencies';
+import { accountFields } from './teacherModel';
 
 export function AdminHome() {
   const { students, teachers, units } = useAdmin();
@@ -40,25 +45,31 @@ export function AdminHome() {
   </AdminPage>;
 }
 export function AdminUsers() {
-  const { role: initialRole } = useLocalSearchParams<{ role?: AdminRole }>();
-  const { students, teachers, mode, preview } = useAdmin();
+  const { role } = useLocalSearchParams<{ role?: AdminRole }>();
+  const { students } = useAdmin();
   const router = useRouter();
-  const [chosenRole, setChosenRole] = useState<AdminRole>('STUDENT');
-  const role = initialRole === 'TEACHER' ? 'TEACHER' : chosenRole;
+  const selection = role === 'STUDENT' ? 'STUDENT' : 'TEACHER';
   const [query, setQuery] = useState('');
-  const resource: AdminResource<AdminUser> = role === 'STUDENT' ? students : role === 'TEACHER' ? teachers : mode === 'demo' ? { status: 'ready', items: preview.users.filter((user) => user.role === 'ADMIN') } : { status: 'unsupported', items: [] };
-  const users = searchUsers(resource.items, role, query);
-  return <AdminPage title="Utilizadores">
-    <AppSelect label="Perfil" value={role} options={Object.entries(roleLabels).map(([value, label]) => ({ value, label }))} onChange={(value) => { router.setParams({ role: undefined }); setChosenRole(value as AdminRole); setQuery(''); }} />
-    <AppInput label={role === 'STUDENT' ? 'Pesquisar por nome, email ou número' : 'Pesquisar por nome ou email'} value={query} onChangeText={setQuery} autoCorrect={false} />
-    {role === 'TEACHER' ? <TeacherList query={query} /> : (
-      <ResourceState resource={resource} empty="Sem utilizadores">
-        {users.length ? users.map((user) => (
-          <AdminListRow key={user.id} name={user.name} subtitle={user.studentNumber ? `${user.studentNumber} · ${user.email}` : user.email}
+  const [year, setYear] = useState('all');
+  const users = searchUsers(students.items, 'STUDENT', query)
+    .filter((user) => year === 'all' || user.curricularYear === Number(year));
+  return <AdminPage title="Contas">
+    <SegmentedControl label="Tipo de conta" value={selection}
+      options={[{ value: 'TEACHER', label: 'Professores' }, { value: 'STUDENT', label: 'Alunos' }]}
+      onChange={(value) => { router.setParams({ role: value }); setQuery(''); }} />
+    <AppInput label="Pesquisar por nome" placeholder="Nome ou email" value={query} onChangeText={setQuery} autoCorrect={false} />
+    {selection === 'TEACHER' ? <TeacherList query={query} /> : <>
+      <AppSelect label="Ano curricular" value={year} onChange={setYear} options={[
+        { value: 'all', label: 'Todos os anos' },
+        ...Array.from({ length: 5 }, (_, index) => ({ value: String(index + 1), label: (index + 1) + '.º ano' })),
+      ]} />
+      <ResourceState resource={students} empty="Sem alunos">
+        {users.length ? <AdminGrid>{users.map((user) => (
+          <AdminTile key={user.id} name={user.name} subtitle={user.degree || user.studentNumber || user.email} action="Editar perfil"
             onPress={() => router.push({ pathname: '/admin/user/[id]', params: { id: user.id, role: user.role } })} />
-        )) : <EmptyState title="Sem resultados" description="Experimenta outro nome ou email." />}
+        ))}</AdminGrid> : <EmptyState title="Sem resultados" description="Experimenta outro nome ou ano." />}
       </ResourceState>
-    )}
+    </>}
   </AdminPage>;
 }
 export function AdminProfile() {
@@ -71,8 +82,76 @@ export function AdminUserDetail() {
   const { students, teachers, mode, preview } = useAdmin();
   const user = [...students.items, ...teachers.items, ...(mode === 'demo' ? preview.users : [])].find((item) => item.id === id && (!role || item.role === role));
   const resource = role === 'TEACHER' ? teachers : students;
-  return <AdminPage title={user?.name ?? 'Perfil'} backTo="/admin/users">{!user ? resource.status === 'loading' ? <LoadingState /> : resource.status === 'error' ? <ResourceState resource={resource} /> : <EmptyState title="Utilizador indisponível" description="Atualiza a lista e volta a escolher um perfil." /> : <><AppCard style={ui.stack}><AdminAvatar name={user.name} /><AppText variant="heading">{user.name}</AppText><AppText selectable>{user.email}</AppText><AppText tone="secondary">{roleLabels[user.role]}</AppText>{user.studentNumber && <AppText>N.º {user.studentNumber}</AppText>}{user.curricularYear && <AppText>{user.curricularYear}.º ano</AppText>}</AppCard>{user.role === 'STUDENT' && <StudentSpecialty key={`${mode}-${user.id}`} id={user.id} demo={mode === 'demo'} />}<AdminNotice message="Alterações de perfil, desativação e eliminação de contas ainda não estão disponíveis." /></>}</AdminPage>;
+  return <AdminPage title={user?.name ?? 'Perfil'} backTo={{ pathname: '/admin/users', params: { role: role ?? 'STUDENT' } }}>
+    {!user ? resource.status === 'loading' ? <LoadingState /> : resource.status === 'error' ? <ResourceState resource={resource} />
+      : <EmptyState title="Conta indisponível" description="Atualiza a lista e volta a escolher um perfil." /> : <>
+        <AppCard style={ui.stack}>
+          <AdminAvatar name={user.name} />
+          <AppText variant="heading">{user.name}</AppText>
+          <AppText selectable>{user.email}</AppText>
+          <AppText tone="secondary">{user.degree || roleLabels[user.role]}</AppText>
+          {user.studentNumber && <AppText>N.º {user.studentNumber}</AppText>}
+          {user.curricularYear && <AppText>{user.curricularYear}.º ano</AppText>}
+        </AppCard>
+        {user.role === 'STUDENT' && <>
+          {mode === 'demo' && <StudentAdminEditor key={user.id} user={user} />}
+          <StudentSpecialty key={mode + user.id} id={user.officialId || user.id} demo={mode === 'demo' && !user.officialId} />
+        </>}
+      </>}
+  </AdminPage>;
 }
+
+function StudentAdminEditor({ user }: { user: AdminUser }) {
+  const { updatePreview } = useAdmin();
+  const { projects, requests } = useTeacherPreview();
+  const router = useRouter();
+  const [name, setName] = useState(user.name);
+  const [email, setEmail] = useState(user.email);
+  const [year, setYear] = useState(String(user.curricularYear ?? ''));
+  const [editing, setEditing] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  function save() {
+    try {
+      updatePreview((state) => {
+        if (!state.users.some(({ id, role }) => id === user.id && role === 'STUDENT')) throw new Error('A conta já não está disponível.');
+        const fields = accountFields({ name, email }, state.users, user.id);
+        return { ...state, users: state.users.map((item) => item.id === user.id ? { ...item, ...fields, curricularYear: Number(year) || null } : item) };
+      });
+      setEditing(false);
+      setError('');
+      setSaved(true);
+    } catch (cause) { setError(adminError(cause)); }
+  }
+
+  function remove() {
+    try {
+      updatePreview((state) => {
+        assertAccountDeletion(user.id, state.assignments, projects, requests);
+        return { ...state, users: state.users.filter(({ id }) => id !== user.id) };
+      });
+      router.replace({ pathname: '/admin/users', params: { role: 'STUDENT' } });
+    } catch (cause) { setError(adminError(cause)); setConfirm(false); }
+  }
+
+  return <>
+    {editing ? <AppCard style={ui.stack}>
+      <AppInput label="Nome completo" value={name} onChangeText={setName} maxLength={120} />
+      <AppInput label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+      <AppSelect label="Ano curricular" value={year} onChange={setYear}
+        options={[{ value: '', label: 'Sem ano indicado' }, ...Array.from({ length: 5 }, (_, i) => ({ value: String(i + 1), label: (i + 1) + '.º ano' }))]} />
+      <AppButton title="Guardar alterações" onPress={save} />
+      <AppButton title="Cancelar edição" variant="outline" onPress={() => { setEditing(false); setError(''); }} />
+    </AppCard> : <AppButton title="Editar perfil" variant="secondary" onPress={() => { setSaved(false); setEditing(true); }} />}
+    <AdminNotice message={error} />
+    {saved && <AdminNotice success message="Perfil guardado na demonstração." />}
+    {confirm ? <ActionConfirmation title="Eliminar conta de aluno?" message="Esta ação remove a conta da demonstração." confirmLabel="Eliminar conta" onConfirm={remove} onCancel={() => setConfirm(false)} />
+      : <AppButton title="Eliminar conta · demonstração" variant="outline" onPress={() => setConfirm(true)} />}
+  </>;
+}
+
 function StudentSpecialty({ id, demo }: { id: string; demo: boolean }) {
   const [result, setResult] = useState<Awaited<ReturnType<typeof readStudentSpecialty>> | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');

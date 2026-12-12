@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ActionConfirmation } from '@/components/ActionConfirmation';
+import { useTeacherPreview } from '@/features/management/TeacherPreviewProvider';
 import { AppBadge } from '@/components/AppBadge';
 import { AppButton } from '@/components/AppButton';
 import { AppCard } from '@/components/AppCard';
@@ -12,7 +14,8 @@ import { competencies } from '@/features/student/questionnaire';
 import { adminError } from './adminApi';
 import { capabilities, type AdminCourseUnit } from './adminModel';
 import { useAdmin } from './AdminProvider';
-import { AdminNotice, AdminPage, adminStyles as ui, ResourceState } from './AdminUI';
+import { AdminGrid, AdminTile, AdminNotice, AdminPage, adminStyles as ui, ResourceState } from './AdminUI';
+import { assertCourseDependencies } from './demoDependencies';
 import { createAdminCourseUnit } from './courseApi';
 import { assertPreviewDeletion, coursePayload, filterCourses, validateUniqueCourse, type CourseFields } from './courseModel';
 
@@ -26,22 +29,19 @@ export function AdminCourses() {
   const [semester, setSemester] = useState('all');
   const selected = filterCourses(units.items, query, year, semester);
   return <AdminPage title="Cadeiras">
-    <AppButton title="Criar cadeira" onPress={() => router.push('/admin/course/edit')} />
     <AppInput label="Pesquisar por nome ou código" value={query} onChangeText={setQuery} autoCorrect={false} />
     <View style={[ui.wrap, { alignItems: 'flex-start' }]}>
       <View style={{ flexGrow: 1, flexBasis: 140 }}><AppSelect label="Ano curricular" value={year} onChange={setYear} options={[{ value: 'all', label: 'Todos os anos' }, ...years]} /></View>
       <View style={{ flexGrow: 1, flexBasis: 140 }}><AppSelect label="Semestre" value={semester} onChange={setSemester} options={[{ value: 'all', label: 'Todos os semestres' }, ...semesters]} /></View>
     </View>
-    <ResourceState resource={units} empty="Sem cadeiras">
-      {selected.length ? selected.map((unit) => <AppCard key={unit.id} style={ui.stack}>
-        <View style={ui.copy}>
-          <AppText variant="caption" tone="accent">{unit.code}</AppText>
-          <AppText variant="heading">{unit.name}</AppText>
-          <AppText variant="caption" tone="secondary">{unit.curricularYear}.º ano · {unit.semester}.º semestre</AppText>
-        </View>
-        <AppButton title="Ver detalhes" variant="secondary" size="sm" onPress={() => router.push({ pathname: '/admin/course/[id]', params: { id: unit.id } })} />
-      </AppCard>) : <EmptyState title="Sem resultados" description="Experimenta outro nome, código, ano ou semestre." />}
-    </ResourceState>
+    <AdminGrid>
+      <AdminTile name="Nova cadeira" create onPress={() => router.push('/admin/course/edit')} />
+      {selected.map((unit) => <AdminTile key={unit.id} name={unit.name} code={unit.code}
+        subtitle={unit.curricularYear + '.º ano · ' + unit.semester + '.º semestre'} action="Editar cadeira"
+        onPress={() => router.push({ pathname: '/admin/course/[id]', params: { id: unit.id } })} />)}
+    </AdminGrid>
+    {units.status !== 'ready' && <ResourceState resource={units} />}
+    {units.status === 'ready' && !selected.length && <EmptyState title="Sem resultados" description="Experimenta outro nome, código, ano ou semestre." />}
   </AdminPage>;
 }
 function AssociatedTeachers({ unitId }: { unitId: string }) {
@@ -57,19 +57,31 @@ export function AdminCourseDetail() {
 }
 function CourseDetail({ unit }: { unit: AdminCourseUnit }) {
   const { mode, updatePreview } = useAdmin();
+  const { projects } = useTeacherPreview();
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState('');
   function remove() {
     if (mode !== 'demo') return;
-    try { assertPreviewDeletion(unit); updatePreview((state) => ({ ...state, units: state.units.filter((item) => item.id !== unit.id), assignments: state.assignments.filter((item) => item.unitId !== unit.id) })); router.replace('/admin/courses'); }
+    try {
+      updatePreview((state) => {
+        assertPreviewDeletion(unit);
+        assertCourseDependencies(unit.id, state.assignments, projects);
+        return { ...state, units: state.units.filter(({ id }) => id !== unit.id) };
+      });
+      router.replace('/admin/courses');
+    }
     catch (cause) { setError(adminError(cause, 'delete')); setConfirm(false); }
   }
   return <><AppCard style={ui.stack}><AppBadge label={unit.code} status="info" /><AppText>{unit.curricularYear}.º ano · {unit.semester}.º semestre</AppText><AppText variant="caption" tone="secondary">Curso ainda não disponível.</AppText><AssociatedTeachers unitId={unit.id} />{unit.hasAcademicRecords && <AppText variant="caption" tone="secondary">Exemplo com registos académicos associados.</AppText>}</AppCard>
     <AppCard style={ui.stack}><AppText variant="heading">Pesos académicos</AppText>{competencies.map(({ key, title }) => <View key={key} style={ui.spread}><AppText style={ui.flex} variant="label">{title}</AppText><AppText tone="accent">{unit.competencyWeights[key] === undefined ? 'Não associada' : String(unit.competencyWeights[key]).replace('.', ',')}</AppText></View>)}<AppText variant="caption" tone="secondary">Cada peso é superior a 0 e no máximo 1. Não é obrigatório somar 1. Não são os pesos percentuais de um projeto.</AppText></AppCard>
     <AppButton title={mode === 'demo' ? 'Editar cadeira · demo' : 'Preparar edição'} variant="secondary" onPress={() => router.push({ pathname: '/admin/course/edit', params: { id: unit.id } })} />
     <AdminNotice message={error} />{mode === 'api' && <AdminNotice message="A edição e a eliminação ainda não estão disponíveis no servidor. Podes explorá-las com dados demonstrativos." />}
-    {confirm ? <AppCard style={ui.stack}><AppText variant="heading">Eliminar {unit.name}?</AppText><AppText tone="secondary">Esta ação pode afetar dados académicos associados. Neste preview, só os dados fictícios da sessão são alterados.</AppText><AppButton title="Cancelar" variant="outline" onPress={() => setConfirm(false)} /><AppButton title="Eliminar cadeira · demo" disabled={mode !== 'demo'} onPress={remove} /></AppCard> : <AppButton title={mode === 'demo' ? 'Eliminar cadeira · demo' : 'Eliminação indisponível'} variant="outline" disabled={mode !== 'demo' && !capabilities.courseDelete} onPress={() => setConfirm(true)} />}
+    {confirm ? <ActionConfirmation title={'Eliminar ' + unit.name + '?'} message="Esta ação afeta a demonstração."
+      confirmLabel="Eliminar cadeira" onConfirm={remove} onCancel={() => setConfirm(false)} />
+      : <AppButton title={mode === 'demo' ? 'Eliminar cadeira · demonstração' : 'Eliminação indisponível'} variant="outline"
+          disabled={mode !== 'demo' && !capabilities.courseDelete} onPress={() => setConfirm(true)} />}
+
   </>;
 }
 export function AdminCourseEditor() {

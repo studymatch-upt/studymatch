@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type ComponentRef } from 'react';
 import { Keyboard, View, type ScrollView } from 'react-native';
+import { AppBadge } from '@/components/AppBadge';
 import { AppButton } from '@/components/AppButton';
 import { AppCard } from '@/components/AppCard';
 import { AppInput } from '@/components/AppInput';
@@ -10,11 +11,15 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { adminError } from '@/features/admin/adminApi';
 import { competencies } from '@/features/student/questionnaire';
 import { ApiHttpError } from '@/features/student/studentApi';
-import { StudentPage, studentStyles as styles } from '@/features/student/StudentPage';
+import { studentStyles as styles } from '@/features/student/StudentPage';
 import { MatchingAnimation, useReduceMotion } from './MatchingAnimation';
+import { generationEligibility, validGeneration } from './demoIntegration';
+import { ManagementPage } from './ManagementUI';
+import { makeWeights, type Weights } from './model';
+import type { RegistrationStage, SprintProject } from './sprintModel';
 import { dateLabel, OfficialGeneration } from './OfficialGeneration';
 import {
-  generateGroups, generationError, listGenerations, parseWeightDraft, readGeneration, readOfficialProject,
+  generationError, openOrGenerateGroups, parseWeightDraft, readGeneration, readOfficialProject, readProjectGroups,
   saveProjectWeights, toWeightDraft, type Generation, type GenerationSummary, type OfficialProjectDetail, type WeightDraft,
 } from './projectApi';
 
@@ -27,7 +32,12 @@ const sections = [
 type Section = typeof sections[number]['value'];
 type Action = 'weights' | 'generate' | 'history' | 'read';
 
-export function OfficialProjectScreen({ id }: { id: string }) {
+export function OfficialProjectScreen({ id, teacherId, projectMetadata, registration, unitName, registrationControls, evaluation, onGroupsReady, onTemplateWeights }: {
+  id: string; teacherId: string; projectMetadata: SprintProject; registration: RegistrationStage; unitName?: string;
+  registrationControls: ReactNode; evaluation?: ReactNode; onGroupsReady: (generation: Generation) => void;
+  onTemplateWeights: (weights: Weights) => void;
+}) {
+  const isTemplate = id === projectMetadata.templateId;
   const reduceMotion = useReduceMotion();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const busy = useRef(false);
@@ -36,6 +46,7 @@ export function OfficialProjectScreen({ id }: { id: string }) {
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [generation, setGeneration] = useState<Generation | null>(null);
+  const [currentGeneration, setCurrentGeneration] = useState<Generation | null>(null);
   const [justGenerated, setJustGenerated] = useState(false);
   const [history, setHistory] = useState<GenerationSummary[] | null>(null);
   const [historyError, setHistoryError] = useState('');
@@ -46,15 +57,30 @@ export function OfficialProjectScreen({ id }: { id: string }) {
   const [actionError, setActionError] = useState('');
   const [generationUnconfirmed, setGenerationUnconfirmed] = useState(false);
 
+  const restoreGroups = useEffectEvent((result: Generation) => {
+    onGroupsReady(result);
+  });
+
   useEffect(() => {
     let active = true;
     async function load() {
       try {
         const detail = await readOfficialProject(id);
-        if (detail.competencyWeights) {
+        if (detail.teacher.id !== teacherId) throw new Error('Este projeto pertence a outro professor.');
+        if (isTemplate) {
+          if (active) setHistory([]);
+        } else if (detail.competencyWeights) {
           try {
-            const entries = await listGenerations(id);
-            if (active) setHistory(entries);
+            const { history: entries, current } = await readProjectGroups(id);
+            if (active) {
+              setHistory(entries);
+              if (current) {
+                setCurrentGeneration(current);
+                setGeneration(current);
+                setSection('result');
+                if (validGeneration(current, detail.students?.map(({ id }) => id) ?? [])) restoreGroups(current);
+              }
+            }
           } catch (cause) {
             if (active) setHistoryError(adminError(cause));
           }
@@ -68,7 +94,7 @@ export function OfficialProjectScreen({ id }: { id: string }) {
     }
     void load();
     return () => { active = false; };
-  }, [id, attempt]);
+  }, [id, teacherId, attempt, isTemplate]);
 
   function openSection(next: Section) {
     Keyboard.dismiss();
@@ -90,9 +116,10 @@ export function OfficialProjectScreen({ id }: { id: string }) {
   function saveWeights(values: WeightDraft | null) {
     void run('weights', async () => {
       if (!values) Keyboard.dismiss();
-      const updated = await saveProjectWeights(id, values ? parseWeightDraft(values) : null);
+      const weights = values ? parseWeightDraft(values) : null;
+      if (isTemplate) onTemplateWeights(makeWeights(competencies.map(({ key }) => (weights?.[key] ?? 1) * 100)));
+      else setProject(await saveProjectWeights(id, weights));
       Keyboard.dismiss();
-      setProject(updated);
       setDraft(null);
       setNotice(values ? 'Pesos guardados.' : 'Pesos iguais repostos.');
     });
@@ -101,24 +128,44 @@ export function OfficialProjectScreen({ id }: { id: string }) {
   function generate() {
     Keyboard.dismiss();
     void run('generate', async () => {
-      const result = await generateGroups(id);
-      setJustGenerated(true);
-      setGeneration(result);
-      setHistory((previous) => previous && [
-        { id: result.id, generatedAt: result.generatedAt, groupCount: result.groups.length },
-        ...previous.filter((entry) => entry.id !== result.id),
-      ]);
+      const latest = await readOfficialProject(id);
+      if (latest.teacher.id !== teacherId) {
+        setActionError('Este projeto pertence a outro professor.');
+        return;
+      }
+      setProject(latest);
+      const roster = latest.students?.map(({ id }) => id) ?? null;
+      const blocked = generationEligibility(registration, projectMetadata.approvedIds, roster);
+      if (blocked || !roster) {
+        setActionError(blocked || 'A lista de participantes está indisponível.');
+        return;
+      }
+      const { history: entries, current, created } = await openOrGenerateGroups(id);
+      setHistory(entries);
+      if (!validGeneration(current, roster)) throw new Error('A geração devolvida não corresponde aos participantes confirmados.');
+      onGroupsReady(current);
+      setJustGenerated(created);
+      setCurrentGeneration(current);
+      setGeneration(current);
       openSection('result');
     }, (cause) => {
       setGenerationUnconfirmed(!(cause instanceof ApiHttpError && [400, 404, 422].includes(cause.status)));
-      return generationError(cause);
+      return cause instanceof Error && cause.message.startsWith('A geração devolvida') ? cause.message : generationError(cause);
     });
   }
 
   function refreshHistory() {
     setHistoryError('');
     void run('history', async () => {
-      setHistory(await listGenerations(id));
+      const { history: entries, current } = await readProjectGroups(id);
+      setHistory(entries);
+      if (current) {
+        setCurrentGeneration(current);
+        setGeneration(current);
+        setJustGenerated(false);
+        if (validGeneration(current, project?.students?.map(({ id }) => id) ?? [])) onGroupsReady(current);
+        openSection('result');
+      }
       setGenerationUnconfirmed(false);
     }, (cause) => { setHistoryError(adminError(cause)); return ''; });
   }
@@ -137,10 +184,18 @@ export function OfficialProjectScreen({ id }: { id: string }) {
   }
 
   const available = !!project?.competencyWeights;
-  const weights = project?.competencyWeights ? toWeightDraft(project.competencyWeights) : null;
+  const weights = isTemplate
+    ? toWeightDraft(Object.fromEntries(competencies.map(({ key }) => [key, projectMetadata.weights[key] / 100])))
+    : project?.competencyWeights ? toWeightDraft(project.competencyWeights) : null;
+  const generationNumber = (generationId: string) => {
+    const entries = history ?? [];
+    const index = entries.findIndex(({ id }) => id === generationId);
+    return index >= 0 ? entries.length - index : 1;
+  };
   const isPending = pending !== null;
+  const blocked = generationEligibility(registration, projectMetadata.approvedIds, project?.students?.map(({ id }) => id) ?? null);
   return (
-    <StudentPage title={project?.name ?? 'Projeto do servidor'} subtitle={project?.teacher.name} detail backTo="/official-projects" scrollRef={scroll}>
+    <ManagementPage title={project?.name ?? projectMetadata.name} subtitle={unitName} backTo="/teacher/projects" scrollRef={scroll}>
       {loading && <LoadingState message="A carregar o projeto…" />}
       {!!loadError && <>
         <AppText accessibilityLiveRegion="polite">{loadError}</AppText>
@@ -154,26 +209,32 @@ export function OfficialProjectScreen({ id }: { id: string }) {
         </AppCard>)}
       </>}
       {!!project && available && <>
-        <SegmentedControl label="Secções do projeto" options={generation ? sections : sections.slice(0, 3)}
+        <SegmentedControl label="Secções do projeto" options={generation ? sections : sections.slice(0, isTemplate ? 2 : 3)}
           value={section} disabled={isPending} onChange={(next) => {
             setActionError('');
             if (next === 'history') openHistory();
-            else openSection(next);
+            else {
+              if (next === 'result' && currentGeneration && generation?.id !== currentGeneration.id) {
+                setGeneration(currentGeneration);
+                setJustGenerated(false);
+              }
+              openSection(next);
+            }
           }} />
         {!!actionError && <AppText accessibilityLiveRegion="polite">{actionError}</AppText>}
         {!!notice && <AppText tone="accent" accessibilityLiveRegion="polite">{notice}</AppText>}
         {section === 'setup' && (pending === 'generate' ? <MatchingAnimation studentCount={project.students?.length ?? 0} reduceMotion={reduceMotion} /> : <>
           {!!project.description && <AppText tone="secondary">{project.description}</AppText>}
-          <AppCard style={styles.stack}>
-            <AppText variant="heading">{project.students?.length ?? 0} alunos elegíveis</AppText>
-            <AppText variant="caption" tone="secondary">A distribuição usa as competências dos alunos e os pesos do projeto.</AppText>
-            <AppButton title={generation || history?.length ? 'Gerar novamente' : 'Gerar grupos'}
-              disabled={isPending || !!draft || generationUnconfirmed} onPress={generate} />
-            {generationUnconfirmed && <AppButton title="Verificar histórico" variant="secondary"
-              onPress={() => { openSection('history'); refreshHistory(); }} />}
-            {!generationUnconfirmed && !!history?.length && <AppButton title="Consultar histórico" variant="outline"
-              disabled={isPending} onPress={openHistory} />}
-          </AppCard>
+          {registrationControls}
+          {!isTemplate && registration === 'closed' && history?.length === 0 && <MatchingAnimation ready studentCount={project.students?.length ?? 0} reduceMotion
+            preferredSize={projectMetadata.groupSize} onGenerate={generate}
+            title="Gerar grupos"
+            disabled={isPending || !!draft || !!blocked || generationUnconfirmed} message={blocked ?? undefined} />}
+          {(generationUnconfirmed || !!historyError) && <AppButton title="Verificar histórico" variant="secondary"
+            onPress={() => { openSection('history'); refreshHistory(); }} />}
+          {!generationUnconfirmed && !!history?.length && <AppButton title="Consultar histórico" variant="outline"
+            disabled={isPending} onPress={openHistory} />}
+          {evaluation}
           <AppCard style={styles.stack}>
             <AppText variant="heading">Pesos das competências</AppText>
             {draft ? <>
@@ -210,22 +271,24 @@ export function OfficialProjectScreen({ id }: { id: string }) {
           {!!historyError && <AppText accessibilityLiveRegion="polite">{historyError}</AppText>}
           <AppButton title="Atualizar histórico" variant="outline" loading={pending === 'history'} disabled={isPending} onPress={refreshHistory} />
           {history?.length === 0 && <EmptyState title="Sem gerações" description="As gerações deste projeto vão aparecer aqui." />}
-          {!!history?.length && <AppText tone="secondary">Podes alterar os pesos e gerar novamente. As gerações anteriores são preservadas.</AppText>}
+          {!!history?.length && <AppText tone="secondary">O resultado mais recente é o que os alunos consultam.</AppText>}
           {history?.map((entry, index) => <AppCard key={entry.id} style={styles.stack}>
             {index === 0 && <AppText variant="caption" tone="accent">Mais recente</AppText>}
-            <AppText variant="label">Geração {entry.id}</AppText>
+            <AppText variant="label">Geração {generationNumber(entry.id)}</AppText>
             <AppText tone="secondary">{dateLabel(entry.generatedAt)} · {entry.groupCount} {entry.groupCount === 1 ? 'grupo' : 'grupos'}</AppText>
-            <AppButton title="Abrir geração" accessibilityLabel={`Abrir geração ${entry.id}`} variant="secondary" size="sm"
+            <AppButton title="Abrir geração" accessibilityLabel={`Abrir geração ${generationNumber(entry.id)}`} variant="secondary" size="sm"
               disabled={isPending} onPress={() => selectGeneration(entry.id)} />
           </AppCard>)}
           {pending === 'read' && <LoadingState message="A abrir a geração…" />}
-          {!!history?.length && !generationUnconfirmed && <AppButton title="Rever pesos e gerar novamente" variant="outline"
-            disabled={isPending} onPress={() => openSection('setup')} />}
+
         </>}
-        {section === 'result' && generation && <OfficialGeneration key={generation.id} generation={generation}
-          justGenerated={justGenerated} reduceMotion={reduceMotion} onHistory={openHistory}
-          onViewGroups={(offset) => scroll.current?.scrollTo({ y: offset, animated: !reduceMotion })} />}
+        {section === 'result' && generation && <>
+          {generation.id === projectMetadata.publication?.id && <AppBadge status="success" label="Grupos disponíveis para os alunos" />}
+          <OfficialGeneration key={generation.id} generation={generation} number={generationNumber(generation.id)} justGenerated={justGenerated}
+            reduceMotion={reduceMotion} onHistory={openHistory} onViewGroups={(offset) => scroll.current?.scrollTo({ y: offset, animated: !reduceMotion })} />
+          {generation.id === projectMetadata.publication?.id && evaluation}
+        </>}
       </>}
-    </StudentPage>
+    </ManagementPage>
   );
 }

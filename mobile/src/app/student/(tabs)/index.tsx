@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppCard } from '@/components/AppCard';
 import { AppText } from '@/components/AppText';
 import { BrandMark } from '@/components/BrandMark';
+import { useStudentCalendar } from '@/features/student/StudentProjects';
 import { CalendarCard } from '@/features/student/CalendarCard';
 import { CompetencyRadar } from '@/features/student/CompetencyRadar';
 import { selectCompetencyProfile } from '@/features/student/competencyProfile';
@@ -25,6 +26,7 @@ export default function StudentHome() {
   const router = useRouter();
   const { colors } = useTheme();
   const { record, identity, official } = useDemoSession();
+  const calendar = useStudentCalendar();
   const profile = selectCompetencyProfile(record, official?.profile, official?.student.id);
   const grades = official ? gradeSummary(official.enrollments) : null;
   const name = official?.student.name ?? identity?.name ?? `${demoStudent.name} · exemplo`;
@@ -70,7 +72,7 @@ export default function StudentHome() {
       <View style={studentStyles.stack}>
         <AppText variant="label" accessibilityRole="header">A tua atividade</AppText>
         <View style={styles.stats}>
-          {activity.map((item) => <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => router.push(item.title === 'Concluídos' ? '/student/groups?status=completed' : item.path)} style={({ pressed }) => [styles.statAction, pressed && styles.pressed]}>
+          {activity.map((item) => <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => router.push(item.title === 'Concluídos' ? '/student/groups?status=completed' : item.title === 'Inscrições' ? '/student/projects?tab=registrations' : '/student/groups?status=active')} style={({ pressed }) => [styles.statAction, pressed && styles.pressed]}>
             <AppCard style={styles.stat}>
               <StudentIcon name={item.icon} color={colors.accentText} size={18} />
               <AppText variant="caption" tone="secondary" style={styles.center}>{item.title}</AppText>
@@ -78,7 +80,7 @@ export default function StudentHome() {
           </Pressable>)}
         </View>
       </View>
-      <CalendarCard />
+      <CalendarCard {...calendar} />
     </StudentPage>
   );
 }

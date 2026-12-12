@@ -1,4 +1,11 @@
 // Calendar days are created at local midday so DST changes do not shift a date.
+import type { AgendaEvent } from '../management/sprintModel.ts';
+
+export function calendarEventStatus(event: Pick<AgendaEvent, 'completed' | 'at'>, now: number) {
+  if (event.completed) return 'completed';
+  return Date.parse(event.at) < now ? 'overdue' : 'pending';
+}
+
 export function localDay(year: number, month: number, day: number): Date {
   return new Date(year, month, day, 12);
 }
