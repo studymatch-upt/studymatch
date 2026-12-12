@@ -19,6 +19,23 @@ services:
       interval: 5s
       retries: 10
 
+  mysql-demo:
+    image: mysql:8.4
+    profiles: ["demo"]
+    environment:
+      MYSQL_DATABASE: group_matcher_demo
+      MYSQL_USER: group_matcher_demo
+      MYSQL_PASSWORD: group_matcher_demo
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:3307:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      retries: 15
+
   sonarqube:
     image: sonarqube:community
     profiles: ["quality"]

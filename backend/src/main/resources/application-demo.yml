@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: ${DEMO_DB_URL:jdbc:mysql://127.0.0.1:3307/group_matcher_demo?serverTimezone=UTC}
+    username: ${DEMO_DB_USERNAME:group_matcher_demo}
+    password: ${DEMO_DB_PASSWORD:group_matcher_demo}
+  flyway:
+    locations: classpath:db/migration
+    clean-disabled: false

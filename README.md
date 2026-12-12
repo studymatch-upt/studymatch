@@ -121,7 +121,7 @@ Why these choices:
 | Security assessment (OWASP ZAP + Postman) and security headers fix | Rate limiting |
 | Quality metrics (JaCoCo, SonarQube), integration tests (Postman) and performance tests (JMeter) | |
 
-Demo data: six course units (AM, AED, BD, LAM, QS, GP), Carla Mendes and Diogo Ferreira (Sprint 2 scenarios) and, with the `demo` profile, the 23-student project **Sprint 3 · Trabalho de Qualidade de Software** — see [docs/sprint3-generations-api.md](docs/sprint3-generations-api.md).
+Demo data: six course units (AM, AED, BD, LAM, QS, GP), Carla Mendes and Diogo Ferreira (Sprint 2 scenarios) and, with the `demo` profile, the 23-student project **Trabalho de Qualidade de Software** with Fátima Leal — see [docs/sprint3-generations-api.md](docs/sprint3-generations-api.md).
 
 
 ---
@@ -146,7 +146,9 @@ npm start
 
 To use the app on a phone with the real backend, set `EXPO_PUBLIC_STUDYMATCH_API_URL` to the laptop address on the same network (e.g. `http://192.168.1.20:8080`, **not** `localhost`). See [mobile/README.md](mobile/README.md).
 
-On first start, Flyway creates the initial tables, project weights and generations. The development configuration loads two teachers and twelve students, and Hibernate creates the academic tables. The academic demo seed adds the course units and the data of Carla and Diogo. For the 23-student showcase, see the [Sprint 3 demo walkthrough](docs/sprint3-generations-api.md). Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` to override the connection.
+On first start, Flyway creates the initial tables, project weights and generations. The development configuration loads two teachers and twelve students, and Hibernate creates the academic tables. The academic demo seed adds the course units and the data of Carla and Diogo. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` to override the regular development connection.
+
+For the presentation, start `docker compose --profile demo up -d --wait mysql-demo` from the repository root, then `./mvnw spring-boot:run -Dspring-boot.run.profiles=demo` in `backend`. The demo profile uses a dedicated MySQL database on port 3307 and recreates its initial data on startup. The regular development database retains its data. See the [Sprint 3 demo walkthrough](docs/sprint3-generations-api.md).
 
 ## 7. Tests and quality checks
 

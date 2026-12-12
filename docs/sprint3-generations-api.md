@@ -5,14 +5,14 @@
 Na raiz do repositório, com JDK 21 e o Docker a correr:
 
 ```sh
-docker compose up -d --wait mysql
+docker compose --profile demo up -d --wait mysql-demo
 cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
 ```
 
-Em Windows PowerShell, usa `./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"`. A API fica em `http://localhost:8080`. Usa uma base de desenvolvimento com as localizações Flyway `db/migration` e `db/seed` da configuração local. Ativa `demo` apenas nessa base.
+Em Windows PowerShell, usa `./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"`. A API fica em `http://localhost:8080`. O perfil `demo` usa a base dedicada `group_matcher_demo`, na porta MySQL 3307. Cada arranque do backend repõe essa base com os dados da apresentação. A base de desenvolvimento `group_matcher` usa o serviço `mysql`.
 
-O perfil `demo` prepara 23 alunos no projeto **Sprint 3 · Trabalho de Qualidade de Software**, associado à professora fictícia `ana.teacher@school.test`. O seed reutiliza os 12 alunos base, incluindo a Carla e o Diogo, e acrescenta 11. Reutiliza as cadeiras oficiais do seed académico e preenche valores em falta nas contas de demonstração. Conserva as notas existentes e as respostas já registadas. Voltar a arrancar conserva o projeto e as suas gerações.
+O cenário abre com a professora **Fátima Leal** (`fatima.leal@demo.studymatch.test`) e os 23 alunos inscritos em **Trabalho de Qualidade de Software**. Na app, a Fátima pode encerrar as inscrições e gerar os grupos. A Alice Martins pode consultá-los no separador **Grupos** da mesma sessão da app. Um recarregamento completo da app volta a apresentar as inscrições abertas e os grupos vazios, mesmo com o backend ligado. Para mostrar um pedido novo, cria e abre outro projeto como Fátima e entra como Alice para pedir participação.
 
 O ficheiro `backend/src/main/resources/demo/sprint3-students.csv` contém as 18 respostas de cada aluno, três por competência. Como na app, a API guarda a média arredondada das três respostas em cada competência. Os perfis usam o cálculo oficial sobre o questionário e as notas de 0 a 20. A descrição do projeto identifica o cenário de demonstração, e os emails do seed usam domínios `.test`.
 
