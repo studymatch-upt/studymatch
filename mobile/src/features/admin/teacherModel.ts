@@ -2,14 +2,17 @@ import type { AdminUser, AdminCourseUnit, TeachingAssignment } from './adminMode
 
 export type TeacherFields = { name: string; email: string };
 export type AssignmentDraft = Record<string, string[]>;
-export function teacherFields(input: TeacherFields, users: AdminUser[], id?: string): TeacherFields {
+export function accountFields(input: TeacherFields, users: AdminUser[], id?: string): TeacherFields {
   const name = input.name.trim();
   const email = input.email.trim().toLowerCase();
   if (!name || name.length > 120) throw new Error('Introduz um nome completo com até 120 caracteres.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Introduz um email institucional válido.');
   if (users.some((user) => user.id !== id && user.email.toLowerCase() === email)) throw new Error('Este email já está associado a um utilizador.');
-  if (id && !users.some((user) => user.id === id && user.role === 'TEACHER')) throw new Error('O professor já não existe.');
   return { name, email };
+}
+export function teacherFields(input: TeacherFields, users: AdminUser[], id?: string): TeacherFields {
+  if (id && !users.some((user) => user.id === id && user.role === 'TEACHER')) throw new Error('O professor já não existe.');
+  return accountFields(input, users, id);
 }
 export function addSelectedUnit(selected: string[], id: string, units: AdminCourseUnit[]) {
   if (!units.some((unit) => unit.id === id)) throw new Error('Escolhe uma cadeira disponível no catálogo.');

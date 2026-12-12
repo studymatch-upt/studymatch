@@ -8,12 +8,14 @@ import { EntryHeader } from '@/components/EntryHeader';
 import { Screen } from '@/components/Screen';
 import { DemoAccountPanel } from '@/features/student/DemoAccountPanel';
 import { TeacherEntry } from '@/features/management/TeacherEntry';
+import { useAdmin } from '@/features/admin/AdminProvider';
 import { useAdminSession } from '@/features/admin/AdminSession';
 import { useTheme } from '@/theme/ThemeProvider';
 import { borderWidth, radius, spacing } from '@/theme/tokens';
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const { setMode } = useAdmin();
   const { startPreview } = useAdminSession();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -28,9 +30,8 @@ export default function WelcomeScreen() {
           <AppText variant="title" accessibilityRole="header">StudyMatch</AppText>
           <AppText tone="secondary">Modo de demonstração</AppText>
         </View>
-        <AppButton title="Projetos do professor · servidor" onPress={() => router.push('/official-projects')} />
         <DemoAccountPanel />
-        <AppButton title="Entrar como administrador" variant="secondary" onPress={() => startPreview('admin@demo.studymatch.pt')} />
+        <AppButton title="Entrar como administrador" variant="secondary" onPress={() => { setMode('demo'); startPreview('admin@demo.studymatch.pt'); }} />
         <TeacherEntry />
         <AppButton title="Ir para o Login" variant="outline" onPress={() => router.push('/login')} />
       </View>

@@ -36,10 +36,9 @@ export function ManagementTabs({ admin = false }: { admin?: boolean }) {
   const insets = useSafeAreaInsets();
   const tabs: { name: string; label: string; icon: StudentIconName }[] = admin
     ? [{ name: 'index', label: 'Visão geral', icon: 'home' }, { name: 'users', label: 'Utilizadores', icon: 'groups' }, { name: 'catalog', label: 'Catálogo', icon: 'projects' }, { name: 'profile', label: 'Perfil', icon: 'profile' }]
-    : [{ name: 'index', label: 'Início', icon: 'home' }, { name: 'projects', label: 'Projetos', icon: 'projects' }, { name: 'requests', label: 'Pedidos', icon: 'groups' }, { name: 'profile', label: 'Perfil', icon: 'profile' }];
+    : [{ name: 'index', label: 'Início', icon: 'home' }, { name: 'projects', label: 'Projetos', icon: 'projects' }, { name: 'requests', label: 'Pedidos', icon: 'projects' }, { name: 'students', label: 'Alunos', icon: 'groups' }, { name: 'profile', label: 'Perfil', icon: 'profile' }];
   return <Tabs backBehavior="initialRoute" screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background }, tabBarActiveTintColor: colors.accentText, tabBarInactiveTintColor: colors.textSecondary, tabBarActiveBackgroundColor: colors.surfaceRaised, tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.border, height: 64 + insets.bottom, paddingTop: spacing.xs, paddingBottom: Math.max(insets.bottom, spacing.xs) }, tabBarLabelStyle: { fontSize: fontSize.caption, fontWeight: fontWeight.medium } }}>
     {tabs.map((tab) => <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.label, tabBarIcon: ({ focused }) => <StudentIcon name={tab.icon} size={22} color={focused ? colors.accentText : colors.textSecondary} /> }} />)}
-    {!admin && <Tabs.Screen name="students" options={{ href: null }} />}
   </Tabs>;
 }
 
@@ -98,7 +97,8 @@ export const ui = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   spread: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }, flex: { flex: 1, minWidth: 0 },
-  metric: { flex: 1, minWidth: 100, gap: spacing.xxs },
+  metricGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.xs },
+  metric: { width: '49%', gap: spacing.xxs },
   choice: { minHeight: 44, justifyContent: 'center', borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   feedback: { borderRadius: radius.md, padding: spacing.sm },
   avatar: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },

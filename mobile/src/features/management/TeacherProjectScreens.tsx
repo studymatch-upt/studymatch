@@ -1,6 +1,8 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Alert, Keyboard, Pressable, View, type ScrollView } from 'react-native';
+import { Keyboard, Pressable, View, type ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ActionConfirmation } from '@/components/ActionConfirmation';
+import { LoadingState } from '@/components/LoadingState';
 import { AppBadge } from '@/components/AppBadge';
 import { AppButton } from '@/components/AppButton';
 import { AppCard } from '@/components/AppCard';
@@ -16,12 +18,16 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { useCurrentTime } from '@/hooks/useCurrentTime';
 import { useManagement } from './ManagementProvider';
 import { Avatar, Feedback, ManagementPage, Metric, newId, Section, ui, useFeedback, WeightEditor } from './ManagementUI';
+import { OfficialProjectScreen } from './OfficialProjectScreen';
+import { adminError } from '../admin/adminApi';
+import { createOfficialProject } from './projectApi';
+import { fatimaId } from './rolePreview';
+import { restoreProjectGroups } from './demoIntegration';
 import { makeWeights, validateWeights } from './model';
 import { useTeacherProjects, useTeacherUnits } from './teacherCatalog';
-import { agendaGroups, evaluationDraft, gradesFromDraft, previewProposal, projectEvents, projectStageLabels, registrationLabels, reviewRequest, syncPresentationDay, validateEvaluation, validateProposal, validateProjectDetails, validateProjectSchedule, validateSprintProject, type SprintProject } from './sprintModel';
+import { agendaGroups, completeProject, effectiveRegistration, evaluationDraft, gradesFromDraft, projectEvents, projectStageLabels, registrationLabels, reviewRequest, syncPresentationDay, validateEvaluation, validateProjectDetails, validateProjectSchedule, validateSprintProject, type SprintProject } from './sprintModel';
 
 const formatAt = (value: string) => new Date(value).toLocaleString('pt-PT', { dateStyle: 'medium', timeStyle: 'short' });
-const effectiveRegistration = (project: SprintProject, now: number) => project.registration === 'open' && Date.parse(project.registrationDeadline) <= now ? 'closed' : project.registration;
 function ProjectCard({ project }: { project: SprintProject }) {
   const now = useCurrentTime();
   const router = useRouter();
@@ -35,9 +41,9 @@ function ProjectCard({ project }: { project: SprintProject }) {
       <AppText variant="caption" tone="secondary">{units.find(({ id }) => id === project.unitId)?.name}</AppText>
     </View>
     <AppBadge label={project.stage === 'active' ? registrationLabels[registration] : projectStageLabels[project.stage]} />
-    <AppText variant="caption">{registration === 'open' || project.stage === 'draft'
+    {!!project.deliveryAt && <AppText variant="caption">{registration === 'open' || project.stage === 'draft'
       ? `Inscrições até ${formatAt(project.registrationDeadline)}`
-      : `Entrega · ${formatAt(project.deliveryAt)}`}</AppText>
+      : `Entrega · ${formatAt(project.deliveryAt)}`}</AppText>}
     <AppText variant="label">{project.approvedIds.length}/{project.capacity} participantes aprovados</AppText>
     {pending > 0 && <AppText variant="caption" tone="secondary">{pending} {pending === 1 ? 'pedido pendente' : 'pedidos pendentes'}</AppText>}
     <AppButton title="Abrir projeto" variant="secondary" size="sm" onPress={() => router.push({ pathname: '/teacher/project/[id]', params: { id: project.id } })} />
@@ -57,14 +63,37 @@ function AgendaCards({ limit, unitId = 'all', date = '' }: { limit?: number; uni
   </AppCard>) : <EmptyState title="Sem acontecimentos" description="Não há entregas ou apresentações para esta seleção." />}</>;
 }
 
+function OfficialProjectStatus() {
+  const { session } = useManagement();
+  const { projects, officialLoading, officialError, reloadOfficial } = useTeacherProjects();
+  if (!session?.officialId && session?.id !== fatimaId) return null;
+  if (officialLoading) return projects.length ? null : <LoadingState message="A carregar projetos do servidor…" />;
+  const message = officialError || (session?.id === fatimaId && !projects.some((project) => project.templateId)
+    ? 'O projeto da Fátima ainda não está disponível. Confirma que o servidor está a correr com o perfil demo.' : '');
+  return message ? <><Feedback message={message} /><AppButton title="Atualizar projetos" size="sm" variant="outline" onPress={reloadOfficial} /></> : null;
+}
+
 export function TeacherHome() {
   const { projects, requests } = useTeacherProjects();
   const units = useTeacherUnits();
-  const { data } = useManagement();
+  const { session, data } = useManagement();
   const router = useRouter();
-  return <ManagementPage title="Olá, Professor">
-    <View style={ui.wrap}><Metric value={__DEV__ ? data.users.filter((user) => user.role === 'aluno' && user.unitIds.some((id) => units.some((unit) => unit.id === id))).length : null} label="Alunos associados" /><Metric value={__DEV__ ? projects.filter((project) => project.stage !== 'completed' && project.stage !== 'draft').length : null} label="Projetos ativos" /><Metric value={__DEV__ ? requests.filter((request) => request.status === 'pending' && projects.some(({ id }) => id === request.projectId)).length : null} label="Pedidos pendentes" /></View>
-    <AppCard style={ui.stack}><AppText variant="heading">Ações rápidas</AppText><AppButton title="Projetos do servidor" onPress={() => router.push('/official-projects')} /><AppButton title="Criar rascunho · demo" variant="outline" onPress={() => router.push('/teacher/project/new')} /><AppButton title="Ver pedidos" variant="secondary" onPress={() => router.push('/teacher/requests')} /><AppButton title="Consultar alunos" variant="outline" size="sm" onPress={() => router.push('/teacher/students')} /></AppCard>
+  const students = session?.id === fatimaId
+    ? new Set(projects.flatMap(({ approvedIds }) => approvedIds)).size
+    : data.users.filter((user) => user.role === 'aluno' && user.unitIds.some((id) => units.some((unit) => unit.id === id))).length;
+  return <ManagementPage title={'Olá, ' + (session?.name.split(' ')[0] || 'Professor') + '!'} subtitle={session?.teacherDetails?.department || undefined}>
+    <View style={ui.metricGrid}>
+      <Metric value={units.length} label="Cadeiras" />
+      <Metric value={students} label="Alunos" />
+      <Metric value={projects.filter((project) => project.stage !== 'completed' && project.stage !== 'draft').length} label="Projetos ativos" />
+      <Metric value={requests.filter((request) => request.status === 'pending' && projects.some(({ id }) => id === request.projectId)).length} label="Pedidos pendentes" />
+    </View>
+    <AppButton title="Criar projeto" onPress={() => router.push('/teacher/project/new')} />
+    <Section title="Os teus projetos">
+      <OfficialProjectStatus />
+      {projects.length ? projects.slice(0, 3).map((project) => <ProjectCard key={project.id} project={project} />)
+        : <EmptyState title="Sem projetos" description="Cria um projeto para abrir inscrições." />}
+    </Section>
     <Section title="Próximas entregas e apresentações"><AgendaCards limit={3} /><AppButton title="Ver agenda" variant="outline" onPress={() => router.push('/teacher/agenda')} /></Section>
   </ManagementPage>;
 }
@@ -75,7 +104,7 @@ export function TeacherProjects() {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const list = projects.filter((project) => (filter === 'all' || (filter === 'open' || filter === 'closed' ? effectiveRegistration(project, now) === filter : project.stage === filter)) && project.name.toLocaleLowerCase('pt').includes(query.trim().toLocaleLowerCase('pt')));
-  return <ManagementPage title="Projetos" subtitle="Inscrições e avaliação · demonstração"><AppButton title="Projetos do servidor" onPress={() => router.push('/official-projects')} /><AppButton title="Criar rascunho · demo" variant="outline" onPress={() => router.push('/teacher/project/new')} /><AppInput label="Pesquisar projetos" value={query} onChangeText={setQuery} placeholder="Nome do projeto" />
+  return <ManagementPage title="Projetos"><AppButton title="Criar projeto" onPress={() => router.push('/teacher/project/new')} /><OfficialProjectStatus /><AppInput label="Pesquisar projetos" value={query} onChangeText={setQuery} placeholder="Nome do projeto" />
     <AppSelect label="Filtrar por estado" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'Todos' }, { value: 'draft', label: 'Rascunhos' }, { value: 'open', label: 'Inscrições abertas' }, { value: 'closed', label: 'Inscrições encerradas' }, { value: 'review', label: 'Grupos em revisão' }, { value: 'published', label: 'Grupos publicados' }, { value: 'completed', label: 'Concluídos' }]} />
     {list.length ? list.map((project) => <ProjectCard key={project.id} project={project} />) : <EmptyState title="Sem projetos nesta lista" description="Escolhe outro filtro ou cria um projeto demonstrativo." />}
   </ManagementPage>;
@@ -103,6 +132,7 @@ function ProjectForm({ initial, scrollToTop }: { initial?: SprintProject; scroll
     stage: 'draft', registration: 'unpublished', approvedIds: [], proposal: [],
   });
   const [capacity, setCapacity] = useState(String(form.capacity));
+  const [groupSize, setGroupSize] = useState(String(form.groupSize));
   const [sameDay, setSameDay] = useState(() => !!initial?.deliveryAt && !!initial?.presentationAt
     && new Date(initial.deliveryAt).toDateString() === new Date(initial.presentationAt).toDateString());
   const { colors } = useTheme();
@@ -110,7 +140,7 @@ function ProjectForm({ initial, scrollToTop }: { initial?: SprintProject; scroll
   const patch = (change: Partial<SprintProject>) => setForm((current) => ({ ...current, ...change }));
   const project = {
     ...form, teacherId: owner?.id, name: form.name.trim(), description: form.description.trim(),
-    location: form.location.trim(), capacity: Number(capacity),
+    location: form.location.trim(), capacity: Number(capacity), groupSize: Number(groupSize),
   };
 
   function next() {
@@ -150,6 +180,7 @@ function ProjectForm({ initial, scrollToTop }: { initial?: SprintProject; scroll
           : <Feedback message="Associa uma cadeira a este professor no Administrador para criar um projeto de exemplo." />}
         <AppInput label="Descrição" value={form.description} onChangeText={(description) => patch({ description })} multiline maxLength={2000} style={{ minHeight: 80, textAlignVertical: 'top' }} />
         <AppInput label="Limite de participantes" value={capacity} onChangeText={(text) => { if (/^\d*$/.test(text)) setCapacity(text); }} keyboardType="number-pad" maxLength={4} />
+        <AppInput label="Tamanho pretendido dos grupos" value={groupSize} onChangeText={(text) => { if (/^\d*$/.test(text)) setGroupSize(text); }} keyboardType="number-pad" maxLength={2} />
       </>}
       {step === 1 && <>
         <DateTimeField label="Data-limite de inscrição" value={form.registrationDeadline} onChange={(registrationDeadline) => patch({ registrationDeadline })} />
@@ -176,7 +207,7 @@ function ProjectForm({ initial, scrollToTop }: { initial?: SprintProject; scroll
           <AppText variant="heading">{project.name}</AppText>
           <AppText tone="secondary">{units.find(({ id }) => id === project.unitId)?.name}</AppText>
           <AppText>{project.description}</AppText>
-          <AppText>{project.capacity} lugares</AppText>
+          <AppText>{project.capacity} lugares · {project.groupSize} elementos por grupo (preferência)</AppText>
           <ProjectDates project={project} />
         </AppCard>
         <AppCard><WeightEditor value={project.weights} /></AppCard>
@@ -266,55 +297,38 @@ export function TeacherProjectDetail() {
   const now = useCurrentTime();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { projects, requests, update } = useTeacherProjects();
+  const { session, data } = useManagement();
   const units = useTeacherUnits();
   const project = projects.find((item) => item.id === id);
   const router = useRouter();
+  const { error, run } = useFeedback();
+  const [confirmation, setConfirmation] = useState<'open' | 'close' | 'complete' | null>(null);
+  const [linkError, setLinkError] = useState('');
+  const [linking, setLinking] = useState(false);
+  const [linkUnconfirmed, setLinkUnconfirmed] = useState(false);
+  const linkPending = useRef(false);
 
   function change(action: (project: SprintProject) => SprintProject) {
-    try {
-      update((state) => ({
-        ...state,
-        projects: state.projects.map((item) => item.id === id ? action(item) : item),
-      }));
-    } catch (cause) {
-      Alert.alert('Ação indisponível', cause instanceof Error ? cause.message : 'Tenta novamente.');
+    return run(() => update((state) => ({
+      ...state,
+      projects: state.projects.map((item) => item.id === id && item.teacherId === session?.id ? action(item) : item),
+    })));
+  }
+
+  function confirm() {
+    if (confirmation === 'close' && project?.templateId && !project.officialId && session?.officialId) {
+      void linkRoster(project, session.officialId);
+      return;
     }
-  }
-
-  function confirm(action: 'open' | 'close' | 'publish' | 'complete') {
-    const labels = { open: 'Abrir inscrições?', close: 'Encerrar inscrições?', publish: 'Publicar grupos?', complete: 'Concluir projeto?' };
-    const message = action === 'close' && pending > 0
-      ? 'Os pedidos pendentes ficam por resolver.'
-      : action === 'publish' ? 'O aluno de demonstração poderá consultar o grupo na sua área de inscrições.' : undefined;
-    Alert.alert(labels[action], message, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Confirmar', onPress: () => change((current) => {
-        if (action === 'open' && current.stage === 'draft') {
-          validateSprintProject(current, units.map(({ id }) => id));
-          return { ...current, stage: 'active', registration: 'open' };
-        }
-        if (action === 'close' && current.stage === 'active') return { ...current, registration: 'closed' };
-        if (action === 'publish' && current.stage === 'review') {
-          validateProposal(current, current.proposal);
-          return { ...current, stage: 'published' };
-        }
-        if (action === 'complete' && current.stage === 'published') return { ...current, stage: 'completed' };
-        throw new Error('Esta ação já não está disponível para o estado atual do projeto.');
-      }) },
-    ]);
-  }
-
-  function simulate() {
-    change((current) => {
-      if (current.stage !== 'active' || effectiveRegistration(current, Date.now()) !== 'closed') {
-        throw new Error('A proposta de exemplo só está disponível para o projeto Biblioteca com as inscrições encerradas.');
+    if (change((current) => {
+      if (confirmation === 'open' && current.stage === 'draft') {
+        validateSprintProject(current, units.map(({ id }) => id));
+        return { ...current, stage: 'active', registration: 'open' };
       }
-      const next = { ...current, registration: 'closed' as const };
-      const proposal = previewProposal(next);
-      if (!proposal) throw new Error('A proposta demonstrativa não corresponde aos participantes aprovados.');
-      validateProposal(next, proposal);
-      return { ...next, proposal: proposal.map((group) => [...group]), stage: 'review' };
-    });
+      if (confirmation === 'close' && current.stage === 'active') return { ...current, registration: 'closed' };
+      if (confirmation === 'complete') return completeProject(current);
+      throw new Error('Esta ação já não está disponível para o estado atual do projeto.');
+    })) setConfirmation(null);
   }
 
   if (!project) return <ManagementPage title="Projeto indisponível" backTo="/teacher/projects">
@@ -323,51 +337,91 @@ export function TeacherProjectDetail() {
 
   const registration = effectiveRegistration(project, now);
   const pending = requests.filter((request) => request.projectId === project.id && request.status === 'pending').length;
-  const canShowProposal = previewProposal(project) !== null;
-  const hasGroups = ['review', 'published', 'completed'].includes(project.stage);
+  const unitName = units.find(({ id }) => id === project.unitId)?.name;
+  const roster = project.approvedIds.map((id) => data.users.find((user) => user.id === id)?.officialId);
+  const canLink = session?.officialId && roster.length >= 4
+    && Math.ceil(roster.length / 5) * 4 <= roster.length && roster.every(Boolean);
 
+  async function linkRoster(current: SprintProject, teacherId: string) {
+    if (!canLink || linkPending.current || current.officialId || (!current.templateId && registration !== 'closed')) return;
+    linkPending.current = true;
+    setLinking(true);
+    setLinkError('');
+    try {
+      const detail = await createOfficialProject({
+        name: current.name, description: current.description, teacherId, groupSize: current.groupSize,
+        studentIds: roster.filter((id): id is string => !!id),
+        competencyWeights: Object.fromEntries(Object.entries(current.weights).map(([key, weight]) => [key, weight / 100])),
+      });
+      if (detail.teacher.id !== teacherId) throw new Error('O servidor devolveu um projeto de outro professor.');
+      if (change((previous) => ({ ...previous, registration: 'closed', officialId: detail.id }))) setConfirmation(null);
+    } catch (cause) {
+      if (!current.templateId) setLinkUnconfirmed(true);
+      setLinkError(adminError(cause));
+    } finally {
+      linkPending.current = false;
+      setLinking(false);
+    }
+  }
 
-  return <ManagementPage title={project.name} backTo="/teacher/projects">
-    <Section title="Informações gerais">
-      <AppCard style={ui.stackSmall}>
-        <AppText variant="label">{units.find(({ id }) => id === project.unitId)?.name}</AppText>
-        <AppBadge label={projectStageLabels[project.stage]} status="info" />
-        <AppText>{project.description}</AppText>
-      </AppCard>
-    </Section>
+  const confirmations = { open: 'Abrir inscrições?', close: 'Encerrar inscrições?', complete: 'Concluir projeto?' };
+  const confirmationCard = confirmation && (linking ? <LoadingState message="A preparar o projeto…" /> : <ActionConfirmation title={confirmations[confirmation]}
+    message={confirmation === 'close' && pending ? 'Os pedidos pendentes ficam por resolver.' : confirmation === 'complete' ? 'O projeto passa para concluído e fica disponível para avaliação.' : undefined}
+    onConfirm={confirm} onCancel={() => setConfirmation(null)} />);
+  const status = <AppCard style={ui.stackSmall}>
+    <AppBadge label={project.stage === 'completed' ? projectStageLabels.completed : registrationLabels[registration]} />
+    <AppText>{project.approvedIds.length} participantes aprovados</AppText>
+    <AppText variant="caption" tone="secondary">Tamanho pretendido · {project.groupSize} elementos</AppText>
+    {!!project.deliveryAt && <ProjectDates project={project} />}
+  </AppCard>;
+  const evaluation = <Section title="Avaliação">
+    {project.stage === 'published' && <AppButton title="Concluir projeto" onPress={() => setConfirmation('complete')} />}
+    {confirmation === 'complete' && confirmationCard}
+    {project.stage === 'completed' && <>
+      {project.evaluation && <Feedback success message="Avaliação guardada nesta sessão demonstrativa." />}
+      <AppButton title={project.evaluation ? 'Rever avaliação' : 'Atribuir notas'} onPress={() => router.push({ pathname: '/teacher/project/evaluate', params: { id: project.id } })} />
+    </>}
+  </Section>;
+
+  const serverProjectId = project.officialId ?? project.templateId;
+  if (serverProjectId && session?.officialId) return <OfficialProjectScreen key={serverProjectId}
+    id={serverProjectId} projectMetadata={project} registration={registration} teacherId={session.officialId} unitName={unitName}
+    onTemplateWeights={(weights) => { if (!change((current) => ({ ...current, weights }))) throw new Error('Não foi possível guardar os pesos.'); }}
+    onGroupsReady={(generation) => { if (!change((current) => restoreProjectGroups(current, generation))) throw new Error('Não foi possível atualizar os grupos dos alunos.'); }}
+    registrationControls={<>
+      {status}
+      {!project.officialId && !confirmation && <AppButton title={registration === 'open' ? 'Encerrar inscrições' : 'Preparar geração'}
+        variant="outline" disabled={!canLink} onPress={() => setConfirmation('close')} />}
+      {confirmation === 'close' && confirmationCard}
+      {!!linkError && <Feedback message={linkError} />}
+      <Feedback message={error} />
+    </>}
+    evaluation={project.publication ? evaluation : undefined}
+  />;
+
+  return <ManagementPage title={project.name} subtitle={unitName} backTo="/teacher/projects">
+    <AppCard style={ui.stackSmall}><AppBadge label={projectStageLabels[project.stage]} /><AppText>{project.description}</AppText></AppCard>
     <Section title="Inscrições">
-      <AppCard style={ui.stackSmall}>
-        <AppBadge label={registrationLabels[registration]} />
-        <AppText>{project.approvedIds.length}/{project.capacity} participantes aprovados</AppText>
-        <AppText variant="caption" tone="secondary">Máximo de {project.groupSize} alunos por grupo</AppText>
-      </AppCard>
-      {pending > 0 && <AppButton title={`Ver pedidos pendentes (${pending})`} size="sm" variant="secondary"
+      {status}
+      {pending > 0 && <AppButton title={'Ver pedidos pendentes (' + pending + ')'} size="sm" variant="secondary"
         onPress={() => router.push({ pathname: '/teacher/requests', params: { projectId: project.id } })} />}
       {project.stage === 'draft' && <>
         <AppButton title="Editar rascunho" variant="outline" onPress={() => router.push({ pathname: '/teacher/project/new', params: { editId: project.id } })} />
-        <AppButton title="Abrir inscrições" onPress={() => confirm('open')} />
+        <AppButton title="Abrir inscrições" onPress={() => setConfirmation('open')} />
       </>}
-      {project.stage === 'active' && registration === 'open' && <AppButton title="Encerrar inscrições" variant="outline" onPress={() => confirm('close')} />}
+      {project.stage === 'active' && registration === 'open' && <AppButton title="Encerrar inscrições" variant="outline" onPress={() => setConfirmation('close')} />}
+      {confirmationCard}
+      <Feedback message={error} />
     </Section>
-    <Section title="Datas"><AppCard><ProjectDates project={project} /></AppCard></Section>
     <Section title="Competências prioritárias"><AppCard><WeightEditor value={project.weights} /></AppCard></Section>
     <Section title="Grupos">
-      {hasGroups ? <>
-        <AppText variant="caption" tone="secondary">{project.stage === 'review' ? 'Proposta de exemplo em revisão' : 'Grupos publicados na demonstração'}</AppText>
-        <GroupCards project={project} />
-        {project.stage === 'review' && <AppButton title="Publicar grupos" onPress={() => confirm('publish')} />}
-      </> : project.stage === 'active' && registration === 'closed' ? (
-        canShowProposal ? <AppButton title="Consultar proposta de exemplo" onPress={simulate} /> : <AppText tone="secondary">
-          {project.id === 'sprint-demo' ? 'Há propostas para o elenco inicial e para o elenco com a Leonor. Podes repor os exemplos no Perfil.' : 'A simulação deste projeto estará disponível com a integração do servidor.'}
-        </AppText>
-      ) : <AppText tone="secondary">A proposta de grupos fica disponível após o encerramento das inscrições.</AppText>}
-    </Section>
-    <Section title="Avaliação">
-      {project.stage === 'published' && <AppButton title="Concluir projeto" onPress={() => confirm('complete')} />}
-      {project.stage === 'completed' ? <>
-        {project.evaluation && <Feedback success message="Avaliação guardada nesta sessão demonstrativa." />}
-        <AppButton title={project.evaluation ? 'Rever avaliação' : 'Avaliar projeto'} onPress={() => router.push({ pathname: '/teacher/project/evaluate', params: { id: project.id } })} />
-      </> : <AppText tone="secondary">Disponível após concluir o projeto.</AppText>}
+      {registration !== 'closed' ? <AppText tone="secondary">Encerra as inscrições para preparar a geração.</AppText>
+        : canLink && session?.officialId ? <>
+          <AppText tone="secondary">Envia a lista aprovada ao servidor para usar o matching oficial.</AppText>
+          <AppButton title="Sincronizar participantes" loading={linking} disabled={linkUnconfirmed}
+            onPress={() => void linkRoster(project, session.officialId!)} />
+          {!!linkError && <Feedback message={linkError + ' Confirma os projetos do servidor antes de voltar a sincronizar.'} />}
+        </> : <AppText tone="secondary">A geração exige uma conta oficial e participantes oficiais suficientes para grupos de quatro ou cinco.</AppText>}
     </Section>
   </ManagementPage>;
 }
@@ -380,32 +434,6 @@ function SpecialtySummary({ scores }: { scores?: Parameters<typeof deriveSpecial
   </View>;
 }
 
-function GroupCards({ project }: { project: SprintProject }) {
-  const { data } = useManagement();
-  return <>{project.proposal.map((group, index) => {
-    const members = group.map((id) => data.users.find((user) => user.id === id));
-    return <AppCard key={index} style={ui.stack}>
-      <View style={ui.spread}><AppText variant="heading">Grupo {index + 1}</AppText><AppBadge label={`${group.length} alunos`} /></View>
-      {members.map((member, position) => <View key={group[position]} style={ui.row}>
-        <Avatar name={member?.name ?? 'Aluno'} />
-        <View style={ui.flex}><AppText variant="label">{member?.name ?? 'Aluno indisponível'}</AppText><SpecialtySummary scores={member?.scores} /></View>
-      </View>)}
-      <AppText variant="label">Média das competências</AppText>
-      {data.competencies.map(({ key, title }) => {
-        const scores = members.map((member) => member?.scores?.[key]).filter((value): value is number =>
-          typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100);
-        return scores.length
-          ? <ProgressBar key={key} label={scores.length === members.length ? title : `${title} · ${scores.length}/${members.length} perfis`}
-              value={scores.reduce((total, score) => total + score, 0) / scores.length} />
-          : <AppText key={key} variant="caption" tone="secondary">{title} · Sem dados</AppText>;
-      })}
-      <View style={ui.stackSmall}>
-        <AppText variant="label">Porque foram agrupados?</AppText>
-        <AppText variant="caption" tone="secondary">A explicação estará disponível quando o servidor enviar os motivos da proposta.</AppText>
-      </View>
-    </AppCard>;
-  })}</>;
-}
 export function TeacherAgenda() {
   const units = useTeacherUnits();
   const [unitId, setUnitId] = useState('all');
@@ -487,8 +515,7 @@ function EvaluationForm({ project }: { project: SprintProject }) {
 }
 export function TeacherProfile() {
   const { session, endSession } = useManagement();
-  const { reset } = useTeacherProjects();
   const { preference, setPreference } = useTheme();
   const units = useTeacherUnits();
-  return <ManagementPage title="Perfil" subtitle="Dados e preferências do professor."><AppCard style={ui.stack}><Avatar name={session?.name ?? 'Professor'} /><AppText variant="heading">{session?.name}</AppText><AppText selectable>{session?.email}</AppText><AppText tone="secondary">{session?.teacherDetails?.department || 'Departamento não indicado'}</AppText></AppCard><Section title={`Cadeiras que leciona — ${units.length}`} description={session?.teacherDetails ? 'Seleção do registo demonstrativo. A associação oficial aguarda validação e integração.' : 'Associações fictícias do professor de demonstração.'}>{units.length ? units.map((unit) => <AppCard key={unit.id}><AppText>{unit.name}</AppText></AppCard>) : <EmptyState title="Sem cadeiras associadas" description="A associação oficial será disponibilizada pelo backend." />}</Section><Section title="Definições"><SegmentedControl label="Aparência" value={preference} onChange={setPreference} options={[{ label: 'Sistema', value: 'system' }, { label: 'Claro', value: 'light' }, { label: 'Escuro', value: 'dark' }]} />{__DEV__ && <AppButton title="Repor exemplos desta sessão" variant="outline" onPress={reset} />}</Section><AppButton title="Terminar sessão" variant="outline" onPress={endSession} /></ManagementPage>;
+  return <ManagementPage title="Perfil" subtitle="Dados e preferências do professor."><AppCard style={ui.stack}><Avatar name={session?.name ?? 'Professor'} /><AppText variant="heading">{session?.name}</AppText><AppText selectable>{session?.email}</AppText><AppText tone="secondary">{session?.teacherDetails?.department || 'Departamento não indicado'}</AppText></AppCard><Section title={`Cadeiras que leciona — ${units.length}`} description={session?.teacherDetails ? 'Seleção do registo demonstrativo. A associação oficial aguarda validação e integração.' : 'Associações fictícias do professor de demonstração.'}>{units.length ? units.map((unit) => <AppCard key={unit.id}><AppText>{unit.name}</AppText></AppCard>) : <EmptyState title="Sem cadeiras associadas" description="A associação oficial será disponibilizada pelo backend." />}</Section><Section title="Definições"><SegmentedControl label="Aparência" value={preference} onChange={setPreference} options={[{ label: 'Sistema', value: 'system' }, { label: 'Claro', value: 'light' }, { label: 'Escuro', value: 'dark' }]} /></Section><AppButton title="Terminar sessão" variant="outline" onPress={endSession} /></ManagementPage>;
 }

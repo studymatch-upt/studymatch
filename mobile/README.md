@@ -34,9 +34,9 @@ No login, introduzir um email com formato válido, uma palavra-passe não vazia 
 
 Os exemplos estão centralizados em `src/features/student/data.ts`. A sessão demonstrativa vive apenas em memória; reiniciar a aplicação exige voltar a entrar. Não é autenticação. O tema usa a persistência local já existente.
 
-O cartão Overall não apresenta pontuação global: o backend ainda não fornece esse valor. O mini radar e o radar grande usam o mesmo perfil. A sessão local não estabelece associação a um `studentId`; a seleção Carla/Diogo em desenvolvimento associa apenas o ID devolvido pela API, sem autenticação real. Os indicadores de atividade continuam sem números porque representam projetos/grupos e não inscrições académicas.
+O cartão Overall apresenta a média das competências conhecidas (0–100), calculada pela app a partir do mesmo perfil que alimenta os dois radares. A sessão local não estabelece associação a um `studentId`; a seleção Carla/Diogo em desenvolvimento associa apenas o ID devolvido pela API, sem autenticação real. Os indicadores de atividade continuam sem números porque representam projetos/grupos e não inscrições académicas.
 
-O questionário local de 18 perguntas permanece separado do questionário oficial. Em desenvolvimento, Carla/Diogo podem associar uma nota a uma cadeira existente no catálogo, mediante confirmação. O formulário valida nota, ano e tentativa, e volta a consultar o histórico antes do POST para evitar duplicados. Depois de gravar, a aplicação relê inscrições e perfil; se essa atualização falhar, avisa que a nota pode já estar gravada, para evitar novo envio. Projetos, grupos, matching e autenticação real ficam para Issues próprios.
+O questionário local de 18 perguntas permanece separado do questionário oficial. Em desenvolvimento, Carla/Diogo podem associar uma nota a uma cadeira existente no catálogo, mediante confirmação. O formulário valida nota, ano e tentativa, e volta a consultar o histórico antes do POST para evitar duplicados. Depois de gravar, a aplicação relê inscrições e perfil; se essa atualização falhar, avisa que a nota pode já estar gravada, para evitar novo envio. O matching oficial e os percursos demonstrativos partilhados estão descritos em [docs/role-cycle-contracts.md](docs/role-cycle-contracts.md). A autenticação real mantém-se fora deste percurso.
 
 ## Verificações
 

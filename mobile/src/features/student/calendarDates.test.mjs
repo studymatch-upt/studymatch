@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { localDay, monthRows, sameDay, weekFrom } from './calendarDates.ts';
+import { calendarEventStatus, localDay, monthRows, sameDay, weekFrom } from './calendarDates.ts';
 
 test('October 2026 keeps Monday to Sunday in seven fixed columns', () => {
   const rows = monthRows(2026, 9);
@@ -24,4 +24,11 @@ test('leap February and same-day comparison remain correct', () => {
   assert.equal(rows.flat().filter(Boolean).length, 29);
   assert.ok(sameDay(rows[4][3], localDay(2024, 1, 29)));
   assert.equal(sameDay(localDay(2024, 1, 29), localDay(2024, 2, 1)), false);
+});
+
+test('calendar marks pending, overdue and manually completed project deadlines', () => {
+  const event = { at: '2026-12-20T15:00:00Z', completed: false };
+  assert.equal(calendarEventStatus(event, Date.parse('2026-12-20T14:00:00Z')), 'pending');
+  assert.equal(calendarEventStatus(event, Date.parse('2026-12-20T16:00:00Z')), 'overdue');
+  assert.equal(calendarEventStatus({ ...event, completed: true }, Date.parse('2026-12-19T13:00:00Z')), 'completed');
 });

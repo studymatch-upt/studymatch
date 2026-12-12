@@ -5,17 +5,15 @@ function point(angle: number, radius: number) {
 }
 
 export function matchingOrbit(studentCount: number) {
-  const count = Math.min(studentCount, 36);
+  const count = Math.max(0, Math.floor(studentCount));
   return Array.from({ length: count }, (_, index) => {
     const angle = index * Math.PI * (3 - Math.sqrt(5));
-    const start = point(angle, 38 + 62 * Math.sqrt((index + 0.5) / count));
-    const pocket = point((index % 5) * circle / 5, 65);
-    const offset = point(angle, 7 + index % 3 * 4);
-    return { start, end: { x: pocket.x + offset.x, y: pocket.y + offset.y } };
+    const radius = 36 + 62 * Math.sqrt((index + 0.5) / count);
+    return { start: point(angle, radius), end: point(angle, radius * 0.63) };
   });
 }
 
 export function matchingCluster(memberCount: number) {
   return Array.from({ length: memberCount }, (_, index) =>
-    point(circle * index / memberCount - Math.PI / 2, memberCount > 1 ? 13 : 0));
+    point(circle * index / memberCount - Math.PI / 2, memberCount > 1 ? 15 : 0));
 }

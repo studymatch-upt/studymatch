@@ -7,7 +7,6 @@ import { useDemoSession } from '@/features/student/DemoSession';
 import { demoStudent } from '@/features/student/data';
 import { gradeSummary } from '@/features/student/academicGrades';
 import { OfficialDataStatus } from '@/features/student/OfficialDataStatus';
-import { SpecialtyCard } from '@/features/student/SpecialtyCard';
 import { StudentIcon } from '@/features/student/StudentIcon';
 import { StudentPage, studentStyles } from '@/features/student/StudentPage';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -26,7 +25,6 @@ export default function Profile() {
 
   return <StudentPage title="Perfil" compactHeader>
     <OfficialDataStatus />
-    <SpecialtyCard />
     <View style={studentStyles.row}>
       <View style={[styles.avatar, { backgroundColor: colors.surfaceRaised }]}><StudentIcon name="profile" color={colors.accentText} /></View>
       <View style={[studentStyles.copy, studentStyles.flex]}>

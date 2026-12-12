@@ -27,11 +27,6 @@ function Navigation() {
         <Stack.Screen name="admin" />
       </Stack.Protected>
       <Stack.Protected guard={__DEV__ && !!teacher && !session && !studentActive} redirectTo={home}><Stack.Screen name="teacher" /></Stack.Protected>
-      <Stack.Protected guard={__DEV__ && !studentActive && !session} redirectTo={home}>
-        <Stack.Screen name="official-projects" />
-        <Stack.Screen name="official-project/new" />
-        <Stack.Screen name="official-project/[id]" />
-      </Stack.Protected>
       <Stack.Screen name="design-system" />
     </Stack>
   );

@@ -3,7 +3,7 @@ import { type Competency } from '../student/questionnaire.ts';
 
 export type AdminRole = 'STUDENT' | 'TEACHER' | 'ADMIN';
 export type AcademicWeights = Partial<Record<Competency, number>>;
-export type AdminUser = { id: string; name: string; email: string; role: AdminRole; studentNumber?: string | null; curricularYear?: number | null };
+export type AdminUser = { id: string; name: string; email: string; role: AdminRole; officialId?: string; studentNumber?: string | null; curricularYear?: number | null; degree?: string };
 export type AdminCourseUnit = { id: string; code: string; name: string; curricularYear: number; semester: number; competencyWeights: AcademicWeights; hasAcademicRecords?: boolean };
 // Association is deliberately separate from User/CourseUnit DTOs; neither exposes it yet.
 export type TeachingAssignment = { teacherId: string; unitId: string; academicYear: string };
